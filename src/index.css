@@ -93,24 +93,6 @@
   padding-right: var(--safe-right);
 }
 
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(245, 183, 0, 0.35);
-  }
-  50% {
-    box-shadow: 0 0 28px 4px rgba(245, 183, 0, 0.22);
-  }
-}
-
 @keyframes celebrateIn {
   0% {
     opacity: 0;
@@ -122,31 +104,8 @@
   }
 }
 
-@keyframes sparklePulse {
-  0%, 100% {
-    opacity: 0.35;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
-  }
-}
-
-.animate-float-slow {
-  animation: floatSlow 4.5s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 2.8s ease-in-out infinite;
-}
-
 .animate-celebrate-in {
   animation: celebrateIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-sparkle {
-  animation: sparklePulse 2.4s ease-in-out infinite;
 }
 
 /* Respect user reduced-motion preference & save battery on mobile */
@@ -160,10 +119,7 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-float-slow,
-  .animate-pulse-glow,
-  .animate-celebrate-in,
-  .animate-sparkle {
+  .animate-celebrate-in {
     animation: none !important;
   }
 }

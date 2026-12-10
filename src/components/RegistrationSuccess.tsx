@@ -114,38 +114,14 @@ export function RegistrationSuccess({
 
   return (
     <div className="animate-celebrate-in relative overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-b from-[#111D3B] via-[#0B1324] to-[#060911] p-6 sm:p-10 shadow-2xl">
-      {/* Dark Stadium Floodlights & Golden Sparkle Effects */}
+      {/* Dark Stadium Glow Backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-24 left-1/2 h-72 w-[min(36rem,100vw)] -translate-x-1/2 rounded-full bg-amber-400/20 blur-[95px]" />
-        <div className="absolute bottom-0 right-0 h-56 w-56 rounded-full bg-amber-500/10 blur-[80px]" />
-        <span className="animate-sparkle absolute left-[10%] top-[12%] h-2 w-2 rounded-full bg-amber-300" />
-        <span
-          className="animate-sparkle absolute right-[12%] top-[15%] h-2.5 w-2.5 rounded-full bg-yellow-400"
-          style={{ animationDelay: '0.6s' }}
-        />
-        <span
-          className="animate-sparkle absolute left-[18%] top-[34%] h-1.5 w-1.5 rounded-full bg-amber-200"
-          style={{ animationDelay: '1.1s' }}
-        />
-        <span
-          className="animate-sparkle absolute right-[18%] top-[38%] h-2 w-2 rounded-full bg-amber-400"
-          style={{ animationDelay: '0.3s' }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 1px 1px, #F5B700 1px, transparent 0)',
-            backgroundSize: '28px 28px',
-          }}
-        />
+        <div className="absolute -top-24 left-1/2 h-72 w-[min(36rem,100vw)] -translate-x-1/2 rounded-full bg-amber-400/16 blur-[95px]" />
       </div>
 
       <div className="relative text-center">
         {/* Top Trophy & Cricket Bats Illustration */}
-        <div className="animate-float-slow">
-          <TrophyBatIllustration />
-        </div>
+        <TrophyBatIllustration />
 
         <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-emerald-300">
           <CheckCircle2 className="h-4 w-4" />
