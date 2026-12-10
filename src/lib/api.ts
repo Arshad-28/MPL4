@@ -200,6 +200,41 @@ export async function signOutAdmin() {
   }
 }
 
+function normalizePlayerRow(row: Player): Player {
+  return {
+    ...row,
+    assigned_number:
+      typeof row.assigned_number === 'number' ? row.assigned_number : null,
+  }
+}
+
+function mapAssignedNumberError(
+  error: { message?: string; code?: string },
+  attemptedNumber: number | null
+): string {
+  const msg = error.message ?? ''
+  if (
+    error.code === '23505' ||
+    msg.includes('players_assigned_number_unique_idx') ||
+    msg.includes('duplicate key')
+  ) {
+    return attemptedNumber !== null
+      ? `Player number #${attemptedNumber} is already assigned to another player.`
+      : 'This player number is already assigned to another player.'
+  }
+  if (
+    error.code === '42703' ||
+    msg.includes('assigned_number') &&
+      (msg.includes('does not exist') || msg.includes('schema cache'))
+  ) {
+    return 'Database migration required: please run supabase/migrations/add_assigned_number.sql in Supabase SQL Editor first.'
+  }
+  if (msg.includes('players_assigned_number_check')) {
+    return 'Assigned player number must be a positive whole number (1 or greater).'
+  }
+  return msg || 'Failed to update assigned player number.'
+}
+
 export async function fetchAllPlayers(): Promise<Player[]> {
   const client = requireSupabase()
   const { data, error } = await client
@@ -210,7 +245,7 @@ export async function fetchAllPlayers(): Promise<Player[]> {
   if (error) {
     throw new Error(error.message || 'Failed to fetch player registrations.')
   }
-  return (data ?? []) as Player[]
+  return ((data ?? []) as Player[]).map(normalizePlayerRow)
 }
 
 export async function updatePlayerStatus(
@@ -228,7 +263,33 @@ export async function updatePlayerStatus(
   if (error) {
     throw new Error(error.message || 'Failed to update player status.')
   }
-  return data as Player
+  return normalizePlayerRow(data as Player)
+}
+
+export async function assignPlayerNumber(
+  id: string,
+  assignedNumber: number | null
+): Promise<Player> {
+  const client = requireSupabase()
+
+  if (
+    assignedNumber !== null &&
+    (!Number.isInteger(assignedNumber) || assignedNumber < 1 || assignedNumber > 99999)
+  ) {
+    throw new Error('Please enter a valid whole number between 1 and 99999.')
+  }
+
+  const { data, error } = await client
+    .from('players')
+    .update({ assigned_number: assignedNumber })
+    .eq('id', id)
+    .select('*')
+    .single()
+
+  if (error) {
+    throw new Error(mapAssignedNumberError(error, assignedNumber))
+  }
+  return normalizePlayerRow(data as Player)
 }
 
 export async function updatePlayerDetails(
@@ -241,18 +302,38 @@ export async function updatePlayerDetails(
     batting_style: BattingStyle
     bowling_style: BowlingStyle
     registration_status: RegistrationStatus
+    assigned_number?: number | null
   }
 ): Promise<Player> {
   const client = requireSupabase()
   const normalizedMobile = normalizeMobileNumber(updates.mobile_number)
 
+  if (
+    updates.assigned_number !== undefined &&
+    updates.assigned_number !== null &&
+    (!Number.isInteger(updates.assigned_number) ||
+      updates.assigned_number < 1 ||
+      updates.assigned_number > 99999)
+  ) {
+    throw new Error('Assigned player number must be a whole number between 1 and 99999.')
+  }
+
+  const payload: Record<string, unknown> = {
+    full_name: updates.full_name.trim(),
+    mobile_number: normalizedMobile,
+    age: updates.age,
+    playing_role: updates.playing_role,
+    batting_style: updates.batting_style,
+    bowling_style: updates.bowling_style,
+    registration_status: updates.registration_status,
+  }
+  if (updates.assigned_number !== undefined) {
+    payload.assigned_number = updates.assigned_number
+  }
+
   const { data, error } = await client
     .from('players')
-    .update({
-      ...updates,
-      full_name: updates.full_name.trim(),
-      mobile_number: normalizedMobile,
-    })
+    .update(payload)
     .eq('id', id)
     .select('*')
     .single()
@@ -261,9 +342,18 @@ export async function updatePlayerDetails(
     if (error.message?.includes('players_mobile_number_key')) {
       throw new Error('Another player is already registered with this mobile number.')
     }
+    if (
+      error.code === '23505' ||
+      error.message?.includes('players_assigned_number') ||
+      error.message?.includes('assigned_number')
+    ) {
+      throw new Error(
+        mapAssignedNumberError(error, updates.assigned_number ?? null)
+      )
+    }
     throw new Error(error.message || 'Failed to save player details.')
   }
-  return data as Player
+  return normalizePlayerRow(data as Player)
 }
 
 export async function replacePlayerPhoto(player: Player, photoBlob: Blob): Promise<Player> {
@@ -309,7 +399,7 @@ export async function replacePlayerPhoto(player: Player, photoBlob: Blob): Promi
     await client.storage.from(PLAYER_PHOTOS_BUCKET).remove([oldPath]).catch(() => undefined)
   }
 
-  return updated as Player
+  return normalizePlayerRow(updated as Player)
 }
 
 export async function deletePlayerRecord(player: Player): Promise<void> {

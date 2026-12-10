@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS public.players (
     )
   ),
   photo_url TEXT NOT NULL,
+  assigned_number INTEGER NULL CHECK (assigned_number IS NULL OR assigned_number > 0),
   registration_status TEXT NOT NULL DEFAULT 'Pending' CHECK (
     registration_status IN ('Pending', 'Approved', 'Rejected')
   ),
@@ -53,6 +54,9 @@ CREATE INDEX IF NOT EXISTS idx_players_playing_role ON public.players (playing_r
 CREATE INDEX IF NOT EXISTS idx_players_status ON public.players (registration_status);
 CREATE INDEX IF NOT EXISTS idx_players_full_name ON public.players (full_name);
 CREATE INDEX IF NOT EXISTS idx_players_created_at ON public.players (created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS players_assigned_number_unique_idx
+  ON public.players (assigned_number)
+  WHERE assigned_number IS NOT NULL;
 
 -- 5. Enable Row Level Security
 ALTER TABLE public.tournament_settings ENABLE ROW LEVEL SECURITY;

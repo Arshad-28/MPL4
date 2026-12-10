@@ -216,7 +216,7 @@ export async function generateAuctionCataloguePdf({
         String(idx + 1),
         '', // Photo drawn cleanly via didDrawCell
         p.registration_id,
-        p.full_name,
+        `${p.full_name}  (${p.assigned_number !== null ? `#${p.assigned_number}` : 'Unassigned'})`,
         String(p.age),
         p.mobile_number,
         p.playing_role,

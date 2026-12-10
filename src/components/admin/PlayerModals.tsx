@@ -67,9 +67,22 @@ export function ViewPlayerModal({
             className="h-36 w-32 rounded-2xl object-cover border-2 border-amber-400/50 shadow-lg shrink-0"
           />
           <div className="text-center sm:text-left">
-            <span className="inline-block rounded-md bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-xs font-extrabold tracking-wider text-amber-300">
-              {player.registration_id}
-            </span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span className="inline-block rounded-md bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-xs font-extrabold tracking-wider text-amber-300">
+                {player.registration_id}
+              </span>
+              <span
+                className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-extrabold tracking-wider ${
+                  player.assigned_number !== null
+                    ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                }`}
+              >
+                {player.assigned_number !== null
+                  ? `Number #${player.assigned_number}`
+                  : 'Unassigned'}
+              </span>
+            </div>
             <h3 className="mt-2 font-display text-3xl font-extrabold uppercase text-white">
               {player.full_name}
             </h3>
@@ -161,6 +174,7 @@ interface EditPlayerModalProps {
       batting_style: BattingStyle
       bowling_style: BowlingStyle
       registration_status: RegistrationStatus
+      assigned_number: number | null
     }
   ) => Promise<void>
   onReplacePhoto: (player: Player, blob: Blob) => Promise<Player>
@@ -175,6 +189,9 @@ export function EditPlayerModal({
   const [fullName, setFullName] = useState(player.full_name)
   const [mobileNumber, setMobileNumber] = useState(player.mobile_number)
   const [age, setAge] = useState(String(player.age))
+  const [assignedNumberInput, setAssignedNumberInput] = useState(
+    player.assigned_number !== null ? String(player.assigned_number) : ''
+  )
   const [playingRole, setPlayingRole] = useState<PlayingRole>(player.playing_role)
   const [battingStyle, setBattingStyle] = useState<BattingStyle>(player.batting_style)
   const [bowlingStyle, setBowlingStyle] = useState<BowlingStyle>(player.bowling_style)
@@ -223,6 +240,20 @@ export function EditPlayerModal({
       return
     }
 
+    const trimmedNum = assignedNumberInput.trim()
+    let parsedAssignedNumber: number | null = null
+    if (trimmedNum !== '') {
+      if (!/^\d+$/.test(trimmedNum)) {
+        setError('Assigned number must be a positive whole number.')
+        return
+      }
+      parsedAssignedNumber = Number(trimmedNum)
+      if (!Number.isInteger(parsedAssignedNumber) || parsedAssignedNumber < 1 || parsedAssignedNumber > 99999) {
+        setError('Assigned number must be between 1 and 99999.')
+        return
+      }
+    }
+
     setSaving(true)
     try {
       await onSaveDetails(player, {
@@ -233,6 +264,7 @@ export function EditPlayerModal({
         batting_style: battingStyle,
         bowling_style: bowlingStyle,
         registration_status: status,
+        assigned_number: parsedAssignedNumber,
       })
       onClose()
     } catch (err) {
@@ -406,6 +438,22 @@ export function EditPlayerModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+              Assigned Player Number (Leave blank for Unassigned)
+            </label>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99999}
+              value={assignedNumberInput}
+              onChange={(e) => setAssignedNumberInput(e.target.value)}
+              placeholder="Unassigned"
+              className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
           </div>
 
           {error && (

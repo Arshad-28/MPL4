@@ -5,6 +5,7 @@ import {
   Download,
   Edit3,
   Eye,
+  Hash,
   Loader2,
   Lock,
   LogOut,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AdminLogin } from '../components/admin/AdminLogin'
+import { AssignNumberSection } from '../components/admin/AssignNumberSection'
 import { PdfGeneratorSection } from '../components/admin/PdfGeneratorSection'
 import {
   DeletePlayerModal,
@@ -25,6 +27,7 @@ import {
   ViewPlayerModal,
 } from '../components/admin/PlayerModals'
 import {
+  assignPlayerNumber,
   deletePlayerRecord,
   fetchAllPlayers,
   fetchPublicTournamentInfo,
@@ -86,7 +89,8 @@ export function AdminPage() {
   const [roleFilter, setRoleFilter] = useState<PlayingRole | 'ALL'>('ALL')
   const [statusFilter, setStatusFilter] = useState<RegistrationStatus | 'ALL'>('ALL')
 
-  // Modals
+  // Modals & Number Assignment panel
+  const [showAssignPanel, setShowAssignPanel] = useState(false)
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [deletingPlayer, setDeletingPlayer] = useState<Player | null>(null)
@@ -211,7 +215,8 @@ export function AdminPage() {
       return (
         p.full_name.toLowerCase().includes(q) ||
         p.registration_id.toLowerCase().includes(q) ||
-        p.mobile_number.includes(q)
+        p.mobile_number.includes(q) ||
+        (p.assigned_number !== null && String(p.assigned_number).includes(q.replace(/^#/, '')))
       )
     })
   }, [players, searchQuery, roleFilter, statusFilter])
@@ -241,6 +246,17 @@ export function AdminPage() {
     } finally {
       setActionBusyId(null)
     }
+  }
+
+  async function handleAssignNumber(
+    playerId: string,
+    assignedNumber: number | null
+  ): Promise<Player> {
+    const updated = await assignPlayerNumber(playerId, assignedNumber)
+    setPlayers((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+    if (viewingPlayer?.id === updated.id) setViewingPlayer(updated)
+    if (editingPlayer?.id === updated.id) setEditingPlayer(updated)
+    return updated
   }
 
   async function handleSaveDetails(
@@ -312,6 +328,23 @@ export function AdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Assign Player Number Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowAssignPanel((v) => !v)}
+            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+              showAssignPanel
+                ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
+                : 'border-amber-400/45 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20'
+            }`}
+          >
+            <Hash className="h-4 w-4 shrink-0" />
+            <span>
+              Assign Player Number ({players.filter((p) => p.assigned_number !== null).length}/
+              {players.length})
+            </span>
+          </button>
+
           {/* Registration Open/Close Toggle */}
           <button
             type="button"
@@ -378,6 +411,15 @@ export function AdminPage() {
           </div>
         ))}
       </section>
+
+      {/* Manual Player Number Assignment Section */}
+      {showAssignPanel && (
+        <AssignNumberSection
+          players={players}
+          onAssignNumber={handleAssignNumber}
+          onClose={() => setShowAssignPanel(false)}
+        />
+      )}
 
       {/* Most Important Feature: Auction PDF Generator */}
       <PdfGeneratorSection players={players} onRefreshLatest={loadDashboardData} />
@@ -496,6 +538,7 @@ export function AdminPage() {
                   <tr>
                     <th className="px-4 py-3.5">Player</th>
                     <th className="px-3 py-3.5">Reg. ID</th>
+                    <th className="px-3 py-3.5">Assigned #</th>
                     <th className="px-3 py-3.5">Mobile &amp; Age</th>
                     <th className="px-3 py-3.5">Role</th>
                     <th className="px-3 py-3.5">Batting / Bowling</th>
@@ -536,6 +579,17 @@ export function AdminPage() {
                         </td>
                         <td className="px-3 py-3 font-mono text-xs font-bold text-amber-300">
                           {player.registration_id}
+                        </td>
+                        <td className="px-3 py-3">
+                          {player.assigned_number !== null ? (
+                            <span className="inline-block rounded-lg border border-amber-400/45 bg-amber-400/15 px-2.5 py-1 font-display text-sm font-extrabold text-amber-300">
+                              #{player.assigned_number}
+                            </span>
+                          ) : (
+                            <span className="inline-block rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-400">
+                              Unassigned
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-3 text-xs">
                           <div className="font-semibold text-slate-200">{player.mobile_number}</div>
@@ -630,9 +684,22 @@ export function AdminPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-mono text-xs font-bold text-amber-300">
-                          {player.registration_id}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs font-bold text-amber-300">
+                            {player.registration_id}
+                          </span>
+                          <span
+                            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                              player.assigned_number !== null
+                                ? 'border-amber-400/45 bg-amber-400/15 text-amber-300'
+                                : 'border-slate-700 bg-slate-900 text-slate-400'
+                            }`}
+                          >
+                            {player.assigned_number !== null
+                              ? `#${player.assigned_number}`
+                              : 'Unassigned'}
+                          </span>
+                        </div>
                         <StatusBadge status={player.registration_status} />
                       </div>
                       <h3 className="mt-1 font-bold text-white break-words">{player.full_name}</h3>

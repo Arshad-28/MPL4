@@ -37,6 +37,7 @@ export interface Player {
   batting_style: BattingStyle
   bowling_style: BowlingStyle
   photo_url: string
+  assigned_number: number | null
   registration_status: RegistrationStatus
   created_at: string
 }

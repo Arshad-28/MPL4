@@ -11,6 +11,7 @@ function escapeCsvCell(value: string | number): string {
 export function exportPlayersToCsv(players: Player[], filenamePrefix = 'mpl-season-4-players') {
   const headers = [
     'Registration ID',
+    'Assigned Number',
     'Full Name',
     'Mobile Number',
     'Age',
@@ -24,6 +25,7 @@ export function exportPlayersToCsv(players: Player[], filenamePrefix = 'mpl-seas
 
   const rows = players.map((p) => [
     p.registration_id,
+    p.assigned_number !== null ? `#${p.assigned_number}` : 'Unassigned',
     p.full_name,
     p.mobile_number,
     p.age,
