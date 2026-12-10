@@ -296,17 +296,18 @@ export async function updatePlayerDetails(
   id: string,
   updates: {
     full_name: string
-    mobile_number: string
-    age: number
+    mobile_number: string | null
+    age: number | null
     playing_role: PlayingRole
-    batting_style: BattingStyle
-    bowling_style: BowlingStyle
+    batting_style: BattingStyle | 'Not Specified'
+    bowling_style: BowlingStyle | 'Not Specified'
     registration_status: RegistrationStatus
     assigned_number?: number | null
   }
 ): Promise<Player> {
   const client = requireSupabase()
-  const normalizedMobile = normalizeMobileNumber(updates.mobile_number)
+  const rawMobile = (updates.mobile_number ?? '').trim()
+  const normalizedMobile = rawMobile ? normalizeMobileNumber(rawMobile) || rawMobile : null
 
   if (
     updates.assigned_number !== undefined &&

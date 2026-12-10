@@ -121,7 +121,9 @@ export async function generateAuctionCataloguePdf({
     const batch = filtered.slice(i, i + batchSize)
     const results = await Promise.all(
       batch.map(async (player) => {
-        const dataUrl = await fetchPhotoAsPdfDataUrl(player.photo_url, 220, 240)
+        const dataUrl = player.photo_url
+          ? await fetchPhotoAsPdfDataUrl(player.photo_url, 220, 240)
+          : null
         return { id: player.id, dataUrl }
       })
     )
@@ -217,8 +219,8 @@ export async function generateAuctionCataloguePdf({
         '', // Photo drawn cleanly via didDrawCell
         p.registration_id,
         `${p.full_name}  (${p.assigned_number !== null ? `#${p.assigned_number}` : 'Unassigned'})`,
-        String(p.age),
-        p.mobile_number,
+        p.age !== null ? String(p.age) : '—',
+        p.mobile_number ?? 'Not provided',
         p.playing_role,
         p.batting_style,
         p.bowling_style,

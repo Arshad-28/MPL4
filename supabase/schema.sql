@@ -27,10 +27,10 @@ CREATE TABLE IF NOT EXISTS public.players (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   registration_id TEXT UNIQUE NOT NULL,
   full_name TEXT NOT NULL,
-  mobile_number TEXT UNIQUE NOT NULL,
-  age INTEGER NOT NULL CHECK (age >= 8 AND age <= 75),
+  mobile_number TEXT UNIQUE NULL,
+  age INTEGER NULL CHECK (age IS NULL OR (age >= 8 AND age <= 75)),
   playing_role TEXT NOT NULL CHECK (playing_role IN ('Batsman', 'Bowler', 'All-Rounder', 'Wicketkeeper')),
-  batting_style TEXT NOT NULL CHECK (batting_style IN ('Right Handed', 'Left Handed')),
+  batting_style TEXT NOT NULL CHECK (batting_style IN ('Right Handed', 'Left Handed', 'Not Specified')),
   bowling_style TEXT NOT NULL CHECK (
     bowling_style IN (
       'Right Arm Fast',
@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS public.players (
       'Left Arm Medium',
       'Right Arm Spin',
       'Left Arm Spin',
-      'Doesn''t Bowl'
+      'Doesn''t Bowl',
+      'Not Specified'
     )
   ),
   photo_url TEXT NOT NULL,

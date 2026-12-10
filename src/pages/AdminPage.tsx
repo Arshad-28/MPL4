@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AdminLogin } from '../components/admin/AdminLogin'
 import { AssignNumberSection } from '../components/admin/AssignNumberSection'
 import { PdfGeneratorSection } from '../components/admin/PdfGeneratorSection'
+import { PlayerAvatar } from '../components/admin/PlayerAvatar'
 import {
   DeletePlayerModal,
   EditPlayerModal,
@@ -215,7 +216,7 @@ export function AdminPage() {
       return (
         p.full_name.toLowerCase().includes(q) ||
         p.registration_id.toLowerCase().includes(q) ||
-        p.mobile_number.includes(q) ||
+        (p.mobile_number ?? '').includes(q) ||
         (p.assigned_number !== null && String(p.assigned_number).includes(q.replace(/^#/, '')))
       )
     })
@@ -560,12 +561,10 @@ export function AdminPage() {
                               className="shrink-0 group"
                               title="View profile"
                             >
-                              <img
-                                src={player.photo_url}
-                                alt={player.full_name}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-12 w-12 rounded-xl object-cover border border-amber-400/40 group-hover:border-amber-300"
+                              <PlayerAvatar
+                                name={player.full_name}
+                                photoUrl={player.photo_url}
+                                className="h-12 w-12 rounded-xl text-base group-hover:border-amber-300"
                               />
                             </button>
                             <button
@@ -592,8 +591,10 @@ export function AdminPage() {
                           )}
                         </td>
                         <td className="px-3 py-3 text-xs">
-                          <div className="font-semibold text-slate-200">{player.mobile_number}</div>
-                          <div className="text-slate-400">Age: {player.age}</div>
+                          <div className="font-semibold text-slate-200">
+                            {player.mobile_number ?? 'Not provided'}
+                          </div>
+                          <div className="text-slate-400">Age: {player.age ?? '—'}</div>
                         </td>
                         <td className="px-3 py-3">
                           <span className="inline-block rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-100">
@@ -674,14 +675,18 @@ export function AdminPage() {
                   className="rounded-2xl border border-slate-800 bg-[#080E1B] p-4 space-y-3"
                 >
                   <div className="flex items-start gap-3">
-                    <img
-                      src={player.photo_url}
-                      alt={player.full_name}
-                      loading="lazy"
-                      decoding="async"
+                    <button
+                      type="button"
                       onClick={() => setViewingPlayer(player)}
-                      className="h-16 w-16 rounded-xl object-cover border border-amber-400/40 shrink-0 cursor-pointer"
-                    />
+                      className="shrink-0"
+                      title="View profile"
+                    >
+                      <PlayerAvatar
+                        name={player.full_name}
+                        photoUrl={player.photo_url}
+                        className="h-16 w-16 rounded-xl text-xl"
+                      />
+                    </button>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -704,7 +709,8 @@ export function AdminPage() {
                       </div>
                       <h3 className="mt-1 font-bold text-white break-words">{player.full_name}</h3>
                       <p className="text-xs text-slate-400 break-words">
-                        {player.playing_role} • Age {player.age} • {player.mobile_number}
+                        {player.playing_role} • Age {player.age ?? '—'} •{' '}
+                        {player.mobile_number ?? 'No phone'}
                       </p>
                     </div>
                   </div>

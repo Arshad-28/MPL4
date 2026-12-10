@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PLAYING_ROLES, type Player, type PlayingRole } from '../../types/player'
+import { PlayerAvatar } from './PlayerAvatar'
 
 type AssignmentFilter = 'ALL' | 'ASSIGNED' | 'UNASSIGNED'
 
@@ -253,12 +254,10 @@ export function AssignNumberSection({
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={player.photo_url}
-                      alt={player.full_name}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-12 w-12 rounded-xl object-cover border border-amber-400/40 shrink-0"
+                    <PlayerAvatar
+                      name={player.full_name}
+                      photoUrl={player.photo_url}
+                      className="h-12 w-12 rounded-xl text-base"
                     />
                     <div className="min-w-0">
                       <p className="font-bold text-white truncate">{player.full_name}</p>

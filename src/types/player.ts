@@ -31,11 +31,11 @@ export interface Player {
   id: string
   registration_id: string
   full_name: string
-  mobile_number: string
-  age: number
+  mobile_number: string | null
+  age: number | null
   playing_role: PlayingRole
-  batting_style: BattingStyle
-  bowling_style: BowlingStyle
+  batting_style: BattingStyle | 'Not Specified'
+  bowling_style: BowlingStyle | 'Not Specified'
   photo_url: string
   assigned_number: number | null
   registration_status: RegistrationStatus

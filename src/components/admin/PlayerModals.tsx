@@ -23,6 +23,7 @@ import {
   REGISTRATION_STATUSES,
   type RegistrationStatus,
 } from '../../types/player'
+import { PlayerAvatar } from './PlayerAvatar'
 
 interface ViewPlayerModalProps {
   player: Player
@@ -61,10 +62,10 @@ export function ViewPlayerModal({
         </button>
 
         <div className="flex flex-col sm:flex-row items-center gap-5">
-          <img
-            src={player.photo_url}
-            alt={player.full_name}
-            className="h-36 w-32 rounded-2xl object-cover border-2 border-amber-400/50 shadow-lg shrink-0"
+          <PlayerAvatar
+            name={player.full_name}
+            photoUrl={player.photo_url}
+            className="h-36 w-32 rounded-2xl text-4xl border-2 shadow-lg"
           />
           <div className="text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -90,11 +91,11 @@ export function ViewPlayerModal({
             <div className="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-3 text-xs text-slate-300">
               <span className="inline-flex items-center gap-1">
                 <Phone className="h-3.5 w-3.5 text-amber-400" />
-                {player.mobile_number}
+                {player.mobile_number ?? 'Not provided'}
               </span>
               <span className="inline-flex items-center gap-1">
                 <User className="h-3.5 w-3.5 text-amber-400" />
-                Age: {player.age}
+                Age: {player.age ?? '—'}
               </span>
             </div>
           </div>
@@ -168,11 +169,11 @@ interface EditPlayerModalProps {
     player: Player,
     updates: {
       full_name: string
-      mobile_number: string
-      age: number
+      mobile_number: string | null
+      age: number | null
       playing_role: PlayingRole
-      batting_style: BattingStyle
-      bowling_style: BowlingStyle
+      batting_style: BattingStyle | 'Not Specified'
+      bowling_style: BowlingStyle | 'Not Specified'
       registration_status: RegistrationStatus
       assigned_number: number | null
     }
@@ -187,14 +188,18 @@ export function EditPlayerModal({
   onReplacePhoto,
 }: EditPlayerModalProps) {
   const [fullName, setFullName] = useState(player.full_name)
-  const [mobileNumber, setMobileNumber] = useState(player.mobile_number)
-  const [age, setAge] = useState(String(player.age))
+  const [mobileNumber, setMobileNumber] = useState(player.mobile_number ?? '')
+  const [age, setAge] = useState(player.age !== null ? String(player.age) : '')
   const [assignedNumberInput, setAssignedNumberInput] = useState(
     player.assigned_number !== null ? String(player.assigned_number) : ''
   )
   const [playingRole, setPlayingRole] = useState<PlayingRole>(player.playing_role)
-  const [battingStyle, setBattingStyle] = useState<BattingStyle>(player.batting_style)
-  const [bowlingStyle, setBowlingStyle] = useState<BowlingStyle>(player.bowling_style)
+  const [battingStyle, setBattingStyle] = useState<BattingStyle | 'Not Specified'>(
+    player.batting_style
+  )
+  const [bowlingStyle, setBowlingStyle] = useState<BowlingStyle | 'Not Specified'>(
+    player.bowling_style
+  )
   const [status, setStatus] = useState<RegistrationStatus>(player.registration_status)
   const [currentPhotoUrl, setCurrentPhotoUrl] = useState(player.photo_url)
 
@@ -230,10 +235,14 @@ export function EditPlayerModal({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    const parsedAge = Number(age)
-    if (!Number.isInteger(parsedAge) || parsedAge < 8 || parsedAge > 75) {
-      setError('Age must be between 8 and 75.')
-      return
+    const trimmedAge = age.trim()
+    let parsedAge: number | null = null
+    if (trimmedAge !== '') {
+      parsedAge = Number(trimmedAge)
+      if (!Number.isInteger(parsedAge) || parsedAge < 8 || parsedAge > 75) {
+        setError('Age must be between 8 and 75 (or leave blank).')
+        return
+      }
     }
     if (fullName.trim().length < 2) {
       setError('Full name must be at least 2 characters.')
@@ -258,7 +267,7 @@ export function EditPlayerModal({
     try {
       await onSaveDetails(player, {
         full_name: fullName.trim(),
-        mobile_number: mobileNumber,
+        mobile_number: mobileNumber.trim() || null,
         age: parsedAge,
         playing_role: playingRole,
         batting_style: battingStyle,
@@ -292,10 +301,10 @@ export function EditPlayerModal({
 
         {/* Photo Replacement Row */}
         <div className="mt-4 flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
-          <img
-            src={currentPhotoUrl}
-            alt={player.full_name}
-            className="h-20 w-20 rounded-xl object-cover border border-amber-400/40 shrink-0"
+          <PlayerAvatar
+            name={player.full_name}
+            photoUrl={currentPhotoUrl}
+            className="h-20 w-20 rounded-xl text-2xl"
           />
           <div>
             <p className="text-xs font-semibold text-slate-300">Player Photograph</p>
@@ -344,27 +353,29 @@ export function EditPlayerModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-                Mobile Number
+                Mobile Number (Optional)
               </label>
               <input
                 type="tel"
                 inputMode="tel"
-                required
                 value={mobileNumber}
                 onChange={(e) => setMobileNumber(e.target.value)}
+                placeholder="Not provided"
                 className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white focus:border-amber-400 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">Age</label>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Age (Optional)
+              </label>
               <input
                 type="number"
                 inputMode="numeric"
                 min={8}
                 max={75}
-                required
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
+                placeholder="—"
                 className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white focus:border-amber-400 focus:outline-none"
               />
             </div>
@@ -393,9 +404,10 @@ export function EditPlayerModal({
               </label>
               <select
                 value={battingStyle}
-                onChange={(e) => setBattingStyle(e.target.value as BattingStyle)}
+                onChange={(e) => setBattingStyle(e.target.value as BattingStyle | 'Not Specified')}
                 className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white focus:border-amber-400 focus:outline-none"
               >
+                <option value="Not Specified">Not Specified</option>
                 {BATTING_STYLES.map((b) => (
                   <option key={b} value={b}>
                     {b}
@@ -412,9 +424,10 @@ export function EditPlayerModal({
               </label>
               <select
                 value={bowlingStyle}
-                onChange={(e) => setBowlingStyle(e.target.value as BowlingStyle)}
+                onChange={(e) => setBowlingStyle(e.target.value as BowlingStyle | 'Not Specified')}
                 className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white focus:border-amber-400 focus:outline-none"
               >
+                <option value="Not Specified">Not Specified</option>
                 {BOWLING_STYLES.map((b) => (
                   <option key={b} value={b}>
                     {b}
