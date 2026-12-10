@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { PLAYING_ROLES, type Player, type PlayingRole } from '../types/player'
+import { type Player, type PlayingRole } from '../types/player'
 import { fetchPhotoAsPdfDataUrl } from './imageUtils'
 
 export type PdfCategoryOption = PlayingRole | 'ALL'
@@ -21,13 +21,6 @@ const ROLE_TITLES: Record<PdfCategoryOption, string> = {
   ALL: 'COMPLETE PLAYERS LIST',
 }
 
-const ROLE_SECTION_LABELS: Record<PlayingRole, string> = {
-  Batsman: 'CATEGORY: BATSMEN',
-  Bowler: 'CATEGORY: BOWLERS',
-  'All-Rounder': 'CATEGORY: ALL-ROUNDERS',
-  Wicketkeeper: 'CATEGORY: WICKETKEEPERS',
-}
-
 export function filterPlayersForPdf(
   players: Player[],
   category: PdfCategoryOption,
@@ -36,7 +29,15 @@ export function filterPlayersForPdf(
   return players
     .filter((p) => (scope === 'approved' ? p.registration_status === 'Approved' : true))
     .filter((p) => (category === 'ALL' ? true : p.playing_role === category))
-    .sort((a, b) => a.full_name.localeCompare(b.full_name, undefined, { sensitivity: 'base' }))
+    .sort((a, b) => {
+      const aNum = a.assigned_number ?? Number.MAX_SAFE_INTEGER
+      const bNum = b.assigned_number ?? Number.MAX_SAFE_INTEGER
+      if (aNum !== bNum) return aNum - bNum
+      return a.registration_id.localeCompare(b.registration_id, undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    })
 }
 
 function drawPageHeaderAndFooter(
@@ -50,12 +51,12 @@ function drawPageHeaderAndFooter(
   const pageHeight = doc.internal.pageSize.getHeight()
 
   // Top Navy Header Banner
-  doc.setFillColor(10, 18, 38) // #0A1226
-  doc.rect(0, 0, pageWidth, 29, 'F')
+  doc.setFillColor(10, 18, 38)
+  doc.rect(0, 0, pageWidth, 28, 'F')
 
   // Gold Accent Strip
-  doc.setFillColor(245, 183, 0) // #F5B700
-  doc.rect(0, 29, pageWidth, 1.4, 'F')
+  doc.setFillColor(245, 183, 0)
+  doc.rect(0, 28, pageWidth, 1.3, 'F')
 
   // Header Title
   doc.setTextColor(245, 183, 0)
@@ -71,31 +72,35 @@ function drawPageHeaderAndFooter(
   // Sub-banner info row
   doc.setTextColor(255, 255, 255)
   doc.setFontSize(10)
-  doc.text(categoryTitle, 12, 20.5)
+  doc.text(categoryTitle, 10, 20)
 
   doc.setTextColor(203, 213, 225)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
   doc.text(
     `${scopeLabel}  |  Total Players: ${totalCount}  |  Generated: ${generatedLabel}`,
-    pageWidth - 12,
-    20.5,
+    pageWidth - 10,
+    20,
     { align: 'right' }
   )
 
   // Bottom Footer Line
   doc.setDrawColor(215, 222, 232)
   doc.setLineWidth(0.3)
-  doc.line(12, pageHeight - 12, pageWidth - 12, pageHeight - 12)
+  doc.line(10, pageHeight - 12, pageWidth - 10, pageHeight - 12)
 
   doc.setTextColor(71, 85, 105)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(7.5)
-  doc.text('MPL SEASON 4 KODLIPETE – MUSLIM PREMIER LEAGUE', 12, pageHeight - 6.8)
+  doc.text('MPL SEASON 4 KODLIPETE – MUSLIM PREMIER LEAGUE', 10, pageHeight - 6.8)
 }
 
 function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/)
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .map((p) => p.replace(/[^a-zA-Z0-9]/g, ''))
+    .filter(Boolean)
   if (parts.length === 0) return '?'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
@@ -112,7 +117,7 @@ export async function generateAuctionCataloguePdf({
     throw new Error('No players match the selected category and approval filter.')
   }
 
-  // Preload and normalize all player photos in batches so PDF layout never stalls
+  // Preload and normalize all player photos in batches
   const photoMap = new Map<string, string | null>()
   const batchSize = 6
   let loaded = 0
@@ -134,7 +139,7 @@ export async function generateAuctionCataloguePdf({
     onProgress?.(Math.min(loaded, filtered.length), filtered.length)
   }
 
-  // Landscape A4 gives ample room for all 9 columns + crisp photos without squeezing
+  // Landscape A4 (297mm wide) with 10mm left/right margins = 277mm printable width
   const doc = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
@@ -153,160 +158,113 @@ export async function generateAuctionCataloguePdf({
 
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
+  const printableWidth = pageWidth - 20 // 277mm
 
-  // Group by category so categories are NEVER mixed
-  const sections: { role: PlayingRole; list: Player[] }[] =
-    category === 'ALL'
-      ? PLAYING_ROLES.map((role) => ({
-          role,
-          list: filtered.filter((p) => p.playing_role === role),
-        })).filter((s) => s.list.length > 0)
-      : [{ role: category, list: filtered }]
-
-  let currentY = 36
-
-  for (let sectionIdx = 0; sectionIdx < sections.length; sectionIdx++) {
-    const section = sections[sectionIdx]
-
-    // When exporting Complete List, start each new category cleanly if near bottom or separate visually
-    if (sectionIdx > 0) {
-      if (currentY > pageHeight - 55) {
-        doc.addPage()
-        currentY = 36
-      } else {
-        currentY += 7
-      }
-    }
-
-    // Section Banner when exporting Complete List (or single category sub-banner)
-    if (category === 'ALL') {
-      doc.setFillColor(22, 36, 66) // #162442
-      doc.roundedRect(12, currentY, pageWidth - 24, 9, 1.5, 1.5, 'F')
-      doc.setFillColor(245, 183, 0)
-      doc.rect(12, currentY, 3, 9, 'F')
-
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10)
-      doc.setTextColor(255, 225, 125)
-      doc.text(
-        `${ROLE_SECTION_LABELS[section.role]}  (${section.list.length} Players)`,
-        18,
-        currentY + 6
-      )
-      currentY += 11.5
-    }
-
-    const rowPlayers = section.list
-
-    autoTable(doc, {
-      startY: currentY,
-      margin: { top: 35, bottom: 16, left: 12, right: 12 },
-      head: [
-        [
-          'S.No',
-          'Photo',
-          'Reg. ID',
-          'Player Name',
-          'Age',
-          'Mobile Number',
-          'Playing Role',
-          'Batting Style',
-          'Bowling Style',
-        ],
+  autoTable(doc, {
+    startY: 33,
+    margin: { top: 33, bottom: 15, left: 10, right: 10 },
+    tableWidth: printableWidth,
+    head: [
+      [
+        'S.No',
+        'Photo',
+        'Reg. ID',
+        'Player Name',
+        'Age',
+        'Mobile Number',
+        'Playing Role',
+        'Batting Style',
+        'Bowling Style',
       ],
-      body: rowPlayers.map((p, idx) => [
-        String(idx + 1),
-        '', // Photo drawn cleanly via didDrawCell
-        p.registration_id,
-        `${p.full_name}  (${p.assigned_number !== null ? `#${p.assigned_number}` : 'Unassigned'})`,
-        p.age !== null ? String(p.age) : '—',
-        p.mobile_number ?? 'Not provided',
-        p.playing_role,
-        p.batting_style,
-        p.bowling_style,
-      ]),
-      theme: 'grid',
-      rowPageBreak: 'avoid',
-      showHead: 'everyPage',
-      styles: {
-        font: 'helvetica',
-        fontSize: 9,
-        textColor: [15, 23, 42],
-        lineColor: [203, 213, 225],
-        lineWidth: 0.25,
-        valign: 'middle',
-        cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 },
-        overflow: 'linebreak',
-      },
-      headStyles: {
-        fillColor: [15, 23, 42],
-        textColor: [245, 183, 0],
-        fontStyle: 'bold',
-        fontSize: 8.8,
-        halign: 'left',
-        minCellHeight: 9.5,
-      },
-      alternateRowStyles: {
-        fillColor: [248, 250, 252],
-      },
-      bodyStyles: {
-        minCellHeight: 23.5,
-      },
-      columnStyles: {
-        0: { cellWidth: 13, halign: 'center', fontStyle: 'bold' },
-        1: { cellWidth: 23, halign: 'center' },
-        2: { cellWidth: 27, fontStyle: 'bold', textColor: [30, 58, 138] },
-        3: { cellWidth: 52, fontStyle: 'bold' },
-        4: { cellWidth: 14, halign: 'center' },
-        5: { cellWidth: 33 },
-        6: { cellWidth: 32 },
-        7: { cellWidth: 33 },
-        8: { cellWidth: 46 },
-      },
-      didDrawCell: (data) => {
-        if (data.section === 'body' && data.column.index === 1) {
-          const player = rowPlayers[data.row.index]
-          if (!player) return
+    ],
+    body: filtered.map((p, idx) => [
+      p.assigned_number !== null ? String(p.assigned_number) : String(idx + 1),
+      '', // Photo drawn cleanly via didDrawCell
+      p.registration_id,
+      p.full_name,
+      p.age !== null ? String(p.age) : '—',
+      p.mobile_number ?? 'Not provided',
+      p.playing_role,
+      p.batting_style,
+      p.bowling_style,
+    ]),
+    theme: 'grid',
+    rowPageBreak: 'avoid',
+    showHead: 'everyPage',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.8,
+      textColor: [15, 23, 42],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.25,
+      valign: 'middle',
+      cellPadding: { top: 2.2, bottom: 2.2, left: 2.5, right: 2.5 },
+      overflow: 'linebreak',
+    },
+    headStyles: {
+      fillColor: [15, 23, 42],
+      textColor: [245, 183, 0],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      halign: 'left',
+      minCellHeight: 9,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    bodyStyles: {
+      minCellHeight: 22.5,
+    },
+    // Sum = 14 + 22 + 26 + 54 + 13 + 33 + 30 + 35 + 50 = 277mm (exact landscape A4 fit)
+    columnStyles: {
+      0: { cellWidth: 14, halign: 'center', fontStyle: 'bold' },
+      1: { cellWidth: 22, halign: 'center' },
+      2: { cellWidth: 26, fontStyle: 'bold', textColor: [30, 58, 138] },
+      3: { cellWidth: 54, fontStyle: 'bold' },
+      4: { cellWidth: 13, halign: 'center' },
+      5: { cellWidth: 33 },
+      6: { cellWidth: 30 },
+      7: { cellWidth: 35 },
+      8: { cellWidth: 50 },
+    },
+    didDrawCell: (data) => {
+      if (data.section === 'body' && data.column.index === 1) {
+        const player = filtered[data.row.index]
+        if (!player) return
 
-          const imgW = 17.5
-          const imgH = 19.2
-          const x = data.cell.x + (data.cell.width - imgW) / 2
-          const y = data.cell.y + (data.cell.height - imgH) / 2
+        const imgW = 16.5
+        const imgH = 18.2
+        const x = data.cell.x + (data.cell.width - imgW) / 2
+        const y = data.cell.y + (data.cell.height - imgH) / 2
 
-          const dataUrl = photoMap.get(player.id)
-          if (dataUrl) {
-            doc.addImage(dataUrl, 'JPEG', x, y, imgW, imgH)
-            doc.setDrawColor(148, 163, 184)
-            doc.setLineWidth(0.3)
-            doc.rect(x, y, imgW, imgH)
-          } else {
-            // Crisp fallback placeholder if remote image failed to load
-            doc.setFillColor(15, 23, 42)
-            doc.rect(x, y, imgW, imgH, 'F')
-            doc.setTextColor(245, 183, 0)
-            doc.setFont('helvetica', 'bold')
-            doc.setFontSize(8.5)
-            doc.text(getInitials(player.full_name), x + imgW / 2, y + imgH / 2 + 2.5, {
-              align: 'center',
-            })
-          }
+        const dataUrl = photoMap.get(player.id)
+        if (dataUrl) {
+          doc.addImage(dataUrl, 'JPEG', x, y, imgW, imgH)
+          doc.setDrawColor(148, 163, 184)
+          doc.setLineWidth(0.3)
+          doc.rect(x, y, imgW, imgH)
+        } else {
+          doc.setFillColor(15, 23, 42)
+          doc.rect(x, y, imgW, imgH, 'F')
+          doc.setTextColor(245, 183, 0)
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(8.5)
+          doc.text(getInitials(player.full_name), x + imgW / 2, y + imgH / 2 + 2.5, {
+            align: 'center',
+          })
         }
-      },
-      didDrawPage: () => {
-        drawPageHeaderAndFooter(
-          doc,
-          categoryTitle,
-          scopeLabel,
-          filtered.length,
-          generatedLabel
-        )
-      },
-    })
-
-    const finalY = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-      ?.finalY
-    currentY = finalY ? finalY + 4 : pageHeight
-  }
+      }
+    },
+    didDrawPage: () => {
+      drawPageHeaderAndFooter(
+        doc,
+        categoryTitle,
+        scopeLabel,
+        filtered.length,
+        generatedLabel
+      )
+    },
+  })
 
   // Second pass: add accurate "Page X of Y" on every page
   const totalPages = doc.getNumberOfPages()
@@ -315,12 +273,9 @@ export async function generateAuctionCataloguePdf({
     doc.setTextColor(71, 85, 105)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(8)
-    doc.text(
-      `Page ${page} of ${totalPages}`,
-      pageWidth - 12,
-      pageHeight - 6.8,
-      { align: 'right' }
-    )
+    doc.text(`Page ${page} of ${totalPages}`, pageWidth - 10, pageHeight - 6.8, {
+      align: 'right',
+    })
   }
 
   const slug =

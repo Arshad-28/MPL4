@@ -101,6 +101,13 @@ CREATE POLICY "Admins can view all players"
   TO authenticated
   USING (public.is_tournament_admin());
 
+DROP POLICY IF EXISTS "Admins can insert players" ON public.players;
+CREATE POLICY "Admins can insert players"
+  ON public.players
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (public.is_tournament_admin());
+
 DROP POLICY IF EXISTS "Admins can update players" ON public.players;
 CREATE POLICY "Admins can update players"
   ON public.players

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Loader2,
   Phone,
+  Plus,
   Trash2,
   User,
   X,
@@ -574,6 +575,265 @@ export function DeletePlayerModal({
             <span>Delete Player</span>
           </button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+interface AddPlayerModalProps {
+  onClose: () => void
+  onCreate: (input: {
+    full_name: string
+    playing_role: PlayingRole
+    assigned_number: number | null
+    mobile_number: string | null
+    age: number | null
+    batting_style: BattingStyle | 'Not Specified'
+    bowling_style: BowlingStyle | 'Not Specified'
+    registration_status: RegistrationStatus
+  }) => Promise<void>
+}
+
+export function AddPlayerModal({ onClose, onCreate }: AddPlayerModalProps) {
+  const [fullName, setFullName] = useState('')
+  const [playingRole, setPlayingRole] = useState<PlayingRole>('Batsman')
+  const [srNo, setSrNo] = useState('')
+  const [mobile, setMobile] = useState('')
+  const [age, setAge] = useState('')
+  const [battingStyle, setBattingStyle] = useState<BattingStyle | 'Not Specified'>('Right Handed')
+  const [bowlingStyle, setBowlingStyle] = useState<BowlingStyle | 'Not Specified'>('Not Specified')
+  const [status, setStatus] = useState<RegistrationStatus>('Approved')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+
+    if (fullName.trim().length < 2) {
+      setError('Full name must be at least 2 characters.')
+      return
+    }
+
+    let parsedSr: number | null = null
+    if (srNo.trim() !== '') {
+      if (!/^\d+$/.test(srNo.trim())) {
+        setError('Assigned Sr No must be a positive whole number.')
+        return
+      }
+      parsedSr = Number(srNo.trim())
+      if (!Number.isInteger(parsedSr) || parsedSr < 1 || parsedSr > 99999) {
+        setError('Assigned Sr No must be between 1 and 99999.')
+        return
+      }
+    }
+
+    let parsedAge: number | null = null
+    if (age.trim() !== '') {
+      parsedAge = Number(age.trim())
+      if (!Number.isInteger(parsedAge) || parsedAge < 8 || parsedAge > 75) {
+        setError('Age must be between 8 and 75 (or leave blank).')
+        return
+      }
+    }
+
+    setSaving(true)
+    try {
+      await onCreate({
+        full_name: fullName.trim(),
+        playing_role: playingRole,
+        assigned_number: parsedSr,
+        mobile_number: mobile.trim() || null,
+        age: parsedAge,
+        batting_style: battingStyle,
+        bowling_style: bowlingStyle,
+        registration_status: status,
+      })
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add player.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-xl rounded-3xl border border-amber-400/30 bg-[#0B1324] p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
+          aria-label="Close modal"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <h3 className="font-display text-2xl font-extrabold uppercase tracking-wide text-white">
+          Add New Player
+        </h3>
+        <p className="text-xs text-slate-400 mt-0.5">
+          Add a player directly to the roster and auction pool.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Enter player name"
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Sr No (Auto if blank)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={srNo}
+                onChange={(e) => setSrNo(e.target.value)}
+                placeholder="Auto"
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Playing Role *
+              </label>
+              <select
+                value={playingRole}
+                onChange={(e) => setPlayingRole(e.target.value as PlayingRole)}
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white"
+              >
+                {PLAYING_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Approval Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as RegistrationStatus)}
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white"
+              >
+                {REGISTRATION_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Mobile Number (Optional)
+              </label>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value)}
+                placeholder="Optional"
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Age (Optional)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={8}
+                max={75}
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="Optional"
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Batting Style
+              </label>
+              <select
+                value={battingStyle}
+                onChange={(e) => setBattingStyle(e.target.value as BattingStyle | 'Not Specified')}
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white"
+              >
+                {BATTING_STYLES.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+                <option value="Not Specified">Not Specified</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Bowling Style
+              </label>
+              <select
+                value={bowlingStyle}
+                onChange={(e) => setBowlingStyle(e.target.value as BowlingStyle | 'Not Specified')}
+                className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white"
+              >
+                <option value="Not Specified">Not Specified</option>
+                {BOWLING_STYLES.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-200">
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-300 hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              <span>Add Player</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   )

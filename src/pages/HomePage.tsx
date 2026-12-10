@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Clock,
+  Gavel,
   ShieldCheck,
   Users,
   XCircle,
@@ -97,6 +98,14 @@ export function HomePage() {
                 >
                   <span>{registrationOpen ? 'Register as Player' : 'Registration Closed'}</span>
                   <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
+                </Link>
+
+                <Link
+                  to="/auction"
+                  className="inline-flex min-h-[48px] w-full min-[480px]:w-auto items-center justify-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-3 text-sm font-bold uppercase tracking-wider text-emerald-300 transition active:scale-[0.98] hover:bg-emerald-500/25"
+                >
+                  <Gavel className="h-4 w-4 shrink-0" />
+                  <span>Live Auction</span>
                 </Link>
 
                 <Link

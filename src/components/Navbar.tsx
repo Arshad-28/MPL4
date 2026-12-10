@@ -1,4 +1,4 @@
-import { Menu, Shield, UserPlus, X } from 'lucide-react'
+import { Gavel, Menu, Shield, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { CricketCrest } from './CricketCrest'
@@ -60,6 +60,12 @@ export function Navbar() {
               Player Registration
             </span>
           </NavLink>
+          <NavLink to="/auction" className={desktopLinkClass}>
+            <span className="inline-flex items-center gap-1.5">
+              <Gavel className="h-4 w-4" />
+              Live Auction
+            </span>
+          </NavLink>
           <NavLink to="/admin" className={desktopLinkClass}>
             <span className="inline-flex items-center gap-1.5">
               <Shield className="h-4 w-4" />
@@ -92,6 +98,10 @@ export function Navbar() {
           <NavLink to="/register" className={mobileLinkClass} onClick={() => setOpenForPath(null)}>
             <UserPlus className="h-5 w-5 shrink-0" />
             <span>Player Registration</span>
+          </NavLink>
+          <NavLink to="/auction" className={mobileLinkClass} onClick={() => setOpenForPath(null)}>
+            <Gavel className="h-5 w-5 shrink-0" />
+            <span>Live Auction</span>
           </NavLink>
           <NavLink to="/admin" className={mobileLinkClass} onClick={() => setOpenForPath(null)}>
             <Shield className="h-5 w-5 shrink-0" />

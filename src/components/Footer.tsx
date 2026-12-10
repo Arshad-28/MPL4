@@ -30,6 +30,12 @@ export function Footer() {
             Register
           </Link>
           <Link
+            to="/auction"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
+          >
+            Live Auction
+          </Link>
+          <Link
             to="/admin"
             className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
           >

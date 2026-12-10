@@ -39,6 +39,7 @@ export interface Player {
   photo_url: string
   assigned_number: number | null
   registration_status: RegistrationStatus
+  is_demo?: boolean
   created_at: string
 }
 

@@ -5,12 +5,15 @@ import {
   Download,
   Edit3,
   Eye,
+  Gavel,
   Hash,
   Loader2,
   Lock,
   LogOut,
+  Plus,
   RefreshCw,
   Search,
+  Settings,
   Shield,
   Trash2,
   Unlock,
@@ -20,15 +23,18 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AdminLogin } from '../components/admin/AdminLogin'
 import { AssignNumberSection } from '../components/admin/AssignNumberSection'
+import { LiveAuctionConsole } from '../components/admin/auction/LiveAuctionConsole'
 import { PdfGeneratorSection } from '../components/admin/PdfGeneratorSection'
 import { PlayerAvatar } from '../components/admin/PlayerAvatar'
 import {
+  AddPlayerModal,
   DeletePlayerModal,
   EditPlayerModal,
   ViewPlayerModal,
 } from '../components/admin/PlayerModals'
 import {
   assignPlayerNumber,
+  createPlayerByAdmin,
   deletePlayerRecord,
   fetchAllPlayers,
   fetchPublicTournamentInfo,
@@ -90,8 +96,10 @@ export function AdminPage() {
   const [roleFilter, setRoleFilter] = useState<PlayingRole | 'ALL'>('ALL')
   const [statusFilter, setStatusFilter] = useState<RegistrationStatus | 'ALL'>('ALL')
 
-  // Modals & Number Assignment panel
+  // Modals & Admin sub-panels
+  const [liveAuctionMode, setLiveAuctionMode] = useState<'closed' | 'desk' | 'teams'>('closed')
   const [showAssignPanel, setShowAssignPanel] = useState(false)
+  const [showAddPlayer, setShowAddPlayer] = useState(false)
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [deletingPlayer, setDeletingPlayer] = useState<Player | null>(null)
@@ -260,6 +268,11 @@ export function AdminPage() {
     return updated
   }
 
+  async function handleCreatePlayer(input: Parameters<typeof createPlayerByAdmin>[0]) {
+    const created = await createPlayerByAdmin(input)
+    setPlayers((prev) => [created, ...prev])
+  }
+
   async function handleSaveDetails(
     player: Player,
     updates: Parameters<typeof updatePlayerDetails>[1]
@@ -329,6 +342,38 @@ export function AdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Live Auction Console Toggle */}
+          <button
+            type="button"
+            onClick={() =>
+              setLiveAuctionMode((m) => (m === 'desk' ? 'closed' : 'desk'))
+            }
+            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+              liveAuctionMode === 'desk'
+                ? 'border-emerald-300 bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+            }`}
+          >
+            <Gavel className="h-4 w-4 shrink-0" />
+            <span>Live Auction</span>
+          </button>
+
+          {/* Edit Teams Shortcut */}
+          <button
+            type="button"
+            onClick={() =>
+              setLiveAuctionMode((m) => (m === 'teams' ? 'closed' : 'teams'))
+            }
+            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+              liveAuctionMode === 'teams'
+                ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
+                : 'border-amber-400/45 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20'
+            }`}
+          >
+            <Settings className="h-4 w-4 shrink-0" />
+            <span>Edit Teams</span>
+          </button>
+
           {/* Assign Player Number Toggle */}
           <button
             type="button"
@@ -413,6 +458,15 @@ export function AdminPage() {
         ))}
       </section>
 
+      {/* Live Auction Console / Team Editor */}
+      {liveAuctionMode !== 'closed' && (
+        <LiveAuctionConsole
+          key={liveAuctionMode}
+          initialTab={liveAuctionMode === 'teams' ? 'teams' : 'desk'}
+          onClose={() => setLiveAuctionMode('closed')}
+        />
+      )}
+
       {/* Manual Player Number Assignment Section */}
       {showAssignPanel && (
         <AssignNumberSection
@@ -438,6 +492,14 @@ export function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowAddPlayer(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 hover:bg-amber-300 transition"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Player</span>
+            </button>
             <button
               type="button"
               disabled={filteredPlayers.length === 0}
@@ -778,6 +840,13 @@ export function AdminPage() {
       </section>
 
       {/* Modals */}
+      {showAddPlayer && (
+        <AddPlayerModal
+          onClose={() => setShowAddPlayer(false)}
+          onCreate={handleCreatePlayer}
+        />
+      )}
+
       {viewingPlayer && (
         <ViewPlayerModal
           player={viewingPlayer}

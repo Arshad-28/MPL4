@@ -203,6 +203,8 @@ export async function signOutAdmin() {
 function normalizePlayerRow(row: Player): Player {
   return {
     ...row,
+    batting_style:
+      row.batting_style === 'Not Specified' ? 'Right Handed' : row.batting_style,
     assigned_number:
       typeof row.assigned_number === 'number' ? row.assigned_number : null,
   }
@@ -245,7 +247,9 @@ export async function fetchAllPlayers(): Promise<Player[]> {
   if (error) {
     throw new Error(error.message || 'Failed to fetch player registrations.')
   }
-  return ((data ?? []) as Player[]).map(normalizePlayerRow)
+  return ((data ?? []) as Player[])
+    .filter((p) => p.is_demo !== true)
+    .map(normalizePlayerRow)
 }
 
 export async function updatePlayerStatus(
@@ -290,6 +294,90 @@ export async function assignPlayerNumber(
     throw new Error(mapAssignedNumberError(error, assignedNumber))
   }
   return normalizePlayerRow(data as Player)
+}
+
+export async function createPlayerByAdmin(input: {
+  full_name: string
+  playing_role: PlayingRole
+  assigned_number: number | null
+  mobile_number: string | null
+  age: number | null
+  batting_style: BattingStyle | 'Not Specified'
+  bowling_style: BowlingStyle | 'Not Specified'
+  registration_status: RegistrationStatus
+}): Promise<Player> {
+  const client = requireSupabase()
+  const trimmedName = input.full_name.trim()
+  if (trimmedName.length < 2) {
+    throw new Error('Full name must be at least 2 characters.')
+  }
+
+  // Try direct admin insert first (requires Admins can insert players RLS policy)
+  const nextNumber = input.assigned_number
+  const rawMobile = (input.mobile_number ?? '').trim()
+  const normalizedMobile = rawMobile ? normalizeMobileNumber(rawMobile) || rawMobile : null
+
+  if (nextNumber !== null) {
+    const regId = `MPL4-${String(nextNumber).padStart(4, '0')}`
+    const { data, error } = await client
+      .from('players')
+      .insert({
+        registration_id: regId,
+        assigned_number: nextNumber,
+        full_name: trimmedName,
+        mobile_number: normalizedMobile,
+        age: input.age,
+        playing_role: input.playing_role,
+        batting_style: input.batting_style,
+        bowling_style: input.bowling_style,
+        photo_url: '',
+        registration_status: input.registration_status,
+      })
+      .select('*')
+      .single()
+
+    if (!error && data) {
+      return normalizePlayerRow(data as Player)
+    }
+
+    if (error && (error.code === '23505' || error.message?.includes('duplicate'))) {
+      if (error.message?.includes('players_mobile_number_key')) {
+        throw new Error('Another player is already registered with this mobile number.')
+      }
+      if (error.message?.includes('assigned_number')) {
+        throw new Error(`Player number #${nextNumber} is already assigned to another player.`)
+      }
+    }
+  }
+
+  // Fallback via SECURITY DEFINER RPC (handles auto Sr No & pre-RLS policy setups)
+  const { data: rpcData, error: rpcError } = await client.rpc('auction_quick_add_player', {
+    p_full_name: trimmedName,
+    p_playing_role: input.playing_role,
+    p_sr_no: nextNumber,
+  })
+  if (rpcError) {
+    if (rpcError.message?.includes('DUPLICATE_SR_NO')) {
+      throw new Error(`Player number #${nextNumber} is already assigned to another player.`)
+    }
+    throw new Error(rpcError.message || 'Failed to add player.')
+  }
+
+  const createdId = (rpcData as { id?: string } | null)?.id
+  if (!createdId) {
+    throw new Error('Player creation did not return an ID.')
+  }
+
+  return updatePlayerDetails(createdId, {
+    full_name: trimmedName,
+    mobile_number: normalizedMobile,
+    age: input.age,
+    playing_role: input.playing_role,
+    batting_style: input.batting_style,
+    bowling_style: input.bowling_style,
+    registration_status: input.registration_status,
+    assigned_number: (rpcData as { sr_no?: number })?.sr_no ?? nextNumber,
+  })
 }
 
 export async function updatePlayerDetails(
