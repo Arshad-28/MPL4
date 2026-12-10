@@ -1,4 +1,4 @@
-import { Gavel, Menu, Shield, UserPlus, X } from 'lucide-react'
+import { Gavel, Home, Menu, Shield, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { CricketCrest } from './CricketCrest'
@@ -93,6 +93,7 @@ export function Navbar() {
           className="md:hidden border-t border-slate-800 bg-[#080E1D] px-3 py-3 space-y-1.5 shadow-2xl"
         >
           <NavLink to="/" end className={mobileLinkClass} onClick={() => setOpenForPath(null)}>
+            <Home className="h-5 w-5 shrink-0" />
             <span>Home</span>
           </NavLink>
           <NavLink to="/register" className={mobileLinkClass} onClick={() => setOpenForPath(null)}>

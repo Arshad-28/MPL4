@@ -20,7 +20,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminLogin } from '../components/admin/AdminLogin'
 import { AssignNumberSection } from '../components/admin/AssignNumberSection'
 import { LiveAuctionConsole } from '../components/admin/auction/LiveAuctionConsole'
@@ -103,6 +103,25 @@ export function AdminPage() {
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [deletingPlayer, setDeletingPlayer] = useState<Player | null>(null)
+
+  const liveAuctionRef = useRef<HTMLDivElement | null>(null)
+  const assignPanelRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (liveAuctionMode !== 'closed') {
+      requestAnimationFrame(() => {
+        liveAuctionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }, [liveAuctionMode])
+
+  useEffect(() => {
+    if (showAssignPanel) {
+      requestAnimationFrame(() => {
+        assignPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }, [showAssignPanel])
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -328,27 +347,49 @@ export function AdminPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-7xl px-3.5 py-6 min-[480px]:px-5 sm:px-6 space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-6">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-300">
-            <Shield className="h-3.5 w-3.5" />
-            <span>Organizer Dashboard • {session.user.email}</span>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <Shield className="h-3 w-3 shrink-0" />
+              <span className="truncate">{session.user.email}</span>
+            </div>
+            <h1 className="mt-1.5 font-display text-2xl min-[400px]:text-3xl sm:text-4xl font-extrabold uppercase tracking-wide text-white leading-tight">
+              MPL SEASON 4 – ADMIN PANEL
+            </h1>
           </div>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-wide text-white">
-            MPL SEASON 4 – ADMIN PANEL
-          </h1>
+
+          <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={loadingData}
+              onClick={() => loadDashboardData()}
+              aria-label="Refresh dashboard"
+              className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-200 active:scale-95"
+            >
+              <RefreshCw className={`h-4 w-4 ${loadingData ? 'animate-spin text-amber-400' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              aria-label="Sign out"
+              className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-rose-300 active:scale-95"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2">
           {/* Live Auction Console Toggle */}
           <button
             type="button"
             onClick={() =>
               setLiveAuctionMode((m) => (m === 'desk' ? 'closed' : 'desk'))
             }
-            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition active:scale-[0.98] ${
               liveAuctionMode === 'desk'
                 ? 'border-emerald-300 bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20'
                 : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
@@ -364,7 +405,7 @@ export function AdminPage() {
             onClick={() =>
               setLiveAuctionMode((m) => (m === 'teams' ? 'closed' : 'teams'))
             }
-            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition active:scale-[0.98] ${
               liveAuctionMode === 'teams'
                 ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
                 : 'border-amber-400/45 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20'
@@ -378,14 +419,17 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => setShowAssignPanel((v) => !v)}
-            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition active:scale-[0.98] ${
               showAssignPanel
                 ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
                 : 'border-amber-400/45 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20'
             }`}
           >
             <Hash className="h-4 w-4 shrink-0" />
-            <span>
+            <span className="sm:hidden">
+              Numbers ({players.filter((p) => p.assigned_number !== null).length}/{players.length})
+            </span>
+            <span className="hidden sm:inline">
               Assign Player Number ({players.filter((p) => p.assigned_number !== null).length}/
               {players.length})
             </span>
@@ -396,7 +440,7 @@ export function AdminPage() {
             type="button"
             disabled={togglingReg}
             onClick={handleToggleRegistration}
-            className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition active:scale-[0.98] ${
               registrationOpen
                 ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
                 : 'border-rose-400/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
@@ -409,7 +453,10 @@ export function AdminPage() {
             ) : (
               <Lock className="h-4 w-4 shrink-0" />
             )}
-            <span>
+            <span className="sm:hidden">
+              {registrationOpen ? 'Reg: OPEN' : 'Reg: CLOSED'}
+            </span>
+            <span className="hidden sm:inline">
               {registrationOpen ? 'Registration: OPEN (Click to Close)' : 'Registration: CLOSED (Click to Reopen)'}
             </span>
           </button>
@@ -418,7 +465,7 @@ export function AdminPage() {
             type="button"
             disabled={loadingData}
             onClick={() => loadDashboardData()}
-            className="inline-flex min-h-[44px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-200 hover:border-amber-400/50 transition"
+            className="hidden sm:inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 hover:border-amber-400/50 transition"
           >
             <RefreshCw className={`h-4 w-4 ${loadingData ? 'animate-spin text-amber-400' : ''}`} />
             <span>Refresh</span>
@@ -427,7 +474,7 @@ export function AdminPage() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex min-h-[44px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-rose-300 hover:border-rose-400/50 transition"
+            className="hidden sm:inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-rose-300 hover:border-rose-400/50 transition"
           >
             <LogOut className="h-4 w-4" />
             <span>Sign Out</span>
@@ -441,40 +488,46 @@ export function AdminPage() {
         </div>
       )}
 
+      {/* Live Auction Console / Team Editor (opened immediately at top for instant mobile visibility) */}
+      {liveAuctionMode !== 'closed' && (
+        <div ref={liveAuctionRef} className="scroll-mt-20">
+          <LiveAuctionConsole
+            key={liveAuctionMode}
+            initialTab={liveAuctionMode === 'teams' ? 'teams' : 'desk'}
+            onClose={() => setLiveAuctionMode('closed')}
+          />
+        </div>
+      )}
+
+      {/* Manual Player Number Assignment Section */}
+      {showAssignPanel && (
+        <div ref={assignPanelRef} className="scroll-mt-20">
+          <AssignNumberSection
+            players={players}
+            onAssignNumber={handleAssignNumber}
+            onClose={() => setShowAssignPanel(false)}
+          />
+        </div>
+      )}
+
       {/* Dashboard Statistics */}
-      <section className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        {statCards.map((card) => (
+      <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 sm:gap-3">
+        {statCards.map((card, idx) => (
           <div
             key={card.label}
-            className="rounded-2xl border border-slate-800 bg-[#0B1324] p-3.5 min-[480px]:p-4 flex flex-col justify-between"
+            className={`rounded-2xl border border-slate-800 bg-[#0B1324] p-3.5 min-[480px]:p-4 flex flex-col justify-between ${
+              idx === 0 ? 'col-span-2 sm:col-span-2 lg:col-span-1' : ''
+            }`}
           >
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 leading-snug">
               {card.label}
             </span>
-            <span className={`mt-2 font-display text-3xl font-extrabold ${card.accent}`}>
+            <span className={`mt-1.5 font-display text-3xl font-extrabold ${card.accent}`}>
               {card.value}
             </span>
           </div>
         ))}
       </section>
-
-      {/* Live Auction Console / Team Editor */}
-      {liveAuctionMode !== 'closed' && (
-        <LiveAuctionConsole
-          key={liveAuctionMode}
-          initialTab={liveAuctionMode === 'teams' ? 'teams' : 'desk'}
-          onClose={() => setLiveAuctionMode('closed')}
-        />
-      )}
-
-      {/* Manual Player Number Assignment Section */}
-      {showAssignPanel && (
-        <AssignNumberSection
-          players={players}
-          onAssignNumber={handleAssignNumber}
-          onClose={() => setShowAssignPanel(false)}
-        />
-      )}
 
       {/* Most Important Feature: Auction PDF Generator */}
       <PdfGeneratorSection players={players} onRefreshLatest={loadDashboardData} />
@@ -786,38 +839,32 @@ export function AdminPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center justify-between gap-2 pt-1">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={player.registration_status === 'Approved'}
-                        onClick={() => handleStatusChange(player, 'Approved')}
-                        className="min-h-[44px] rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-3 py-2 text-xs font-bold text-emerald-300 disabled:opacity-35 active:scale-95"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={player.registration_status === 'Rejected'}
-                        onClick={() => handleStatusChange(player, 'Rejected')}
-                        className="min-h-[44px] rounded-xl bg-rose-500/20 border border-rose-500/40 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-35 active:scale-95"
-                      >
-                        Reject
-                      </button>
+                      {player.registration_status !== 'Approved' && (
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(player, 'Approved')}
+                          className="min-h-[42px] rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300 active:scale-95"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {player.registration_status !== 'Rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(player, 'Rejected')}
+                          className="min-h-[42px] rounded-xl bg-rose-500/20 border border-rose-500/40 px-3 py-1.5 text-xs font-bold text-rose-300 active:scale-95"
+                        >
+                          Reject
+                        </button>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setViewingPlayer(player)}
-                        className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-300 active:scale-95"
-                        aria-label="View player"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => setEditingPlayer(player)}
-                        className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-amber-300 active:scale-95"
+                        className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-amber-300 active:scale-95"
                         aria-label="Edit player"
                       >
                         <Edit3 className="h-4 w-4" />
@@ -825,7 +872,7 @@ export function AdminPage() {
                       <button
                         type="button"
                         onClick={() => setDeletingPlayer(player)}
-                        className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-rose-400 active:scale-95"
+                        className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-rose-400 active:scale-95"
                         aria-label="Delete player"
                       >
                         <Trash2 className="h-4 w-4" />

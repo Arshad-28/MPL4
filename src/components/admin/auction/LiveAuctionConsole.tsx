@@ -348,59 +348,71 @@ export function LiveAuctionConsole({
   }, [resultsFilter, soldPlayers, unsoldPlayers, resultsSearch])
 
   return (
-    <section className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#0F1B36] via-[#0B1324] to-[#080D1A] p-4 sm:p-6 shadow-2xl space-y-5">
+    <section className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#0F1B36] via-[#0B1324] to-[#080D1A] p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5">
       {/* Console Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-300">
-              <Gavel className="h-3.5 w-3.5" />
-              <span>Live Auction Console</span>
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                liveState === 'live'
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/40'
-                  : 'bg-amber-500/15 text-amber-300 border border-amber-400/40'
-              }`}
-            >
-              <Radio className="h-3 w-3" />
-              {liveState === 'live' ? 'LIVE SYNC' : 'AUTO POLL'}
-            </span>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h2 className="font-display text-xl min-[400px]:text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-white leading-tight flex items-center gap-2">
+                <Gavel className="h-5 w-5 text-amber-400 shrink-0" />
+                <span>LIVE AUCTION DESK</span>
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase shrink-0 ${
+                  liveState === 'live'
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/40'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-400/40'
+                }`}
+              >
+                <Radio className="h-3 w-3" />
+                {liveState === 'live' ? 'LIVE' : 'SYNC'}
+              </span>
+            </div>
+
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close Live Auction Console"
+                className="lg:hidden inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
-          <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-white">
-            MPL SEASON 4 – LIVE AUCTION DESK
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-400 mt-1">
             Sold: <strong className="text-emerald-300">{soldPlayers.length}</strong> • Unsold:{' '}
             <strong className="text-rose-300">{unsoldPlayers.length}</strong> • Remaining:{' '}
             <strong className="text-amber-300">{pendingPlayers.length}</strong>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <Link
             to="/auction"
             target="_blank"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:border-amber-400/50"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-amber-300 hover:border-amber-400/50"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>Public Live Page</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Public Live</span>
           </Link>
           <Link
             to="/auction/projector"
             target="_blank"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-amber-400/50"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 hover:border-amber-400/50"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>Projector View</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Projector View</span>
           </Link>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               aria-label="Close Live Auction Console"
-              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+              className="hidden lg:inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -409,44 +421,49 @@ export function LiveAuctionConsole({
       </div>
 
       {/* Console Sub-Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => setTab('desk')}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
+          className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition ${
             tab === 'desk'
               ? 'bg-amber-400 text-slate-950 shadow'
               : 'border border-slate-700 bg-slate-950 text-slate-300 hover:text-white'
           }`}
         >
-          <Gavel className="h-4 w-4" />
-          <span>1. Record Sale</span>
+          <Gavel className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+          <span className="sm:hidden">1. Sale</span>
+          <span className="hidden sm:inline">1. Record Sale</span>
         </button>
 
         <button
           type="button"
           onClick={() => setTab('results')}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
+          className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition ${
             tab === 'results'
               ? 'bg-amber-400 text-slate-950 shadow'
               : 'border border-slate-700 bg-slate-950 text-slate-300 hover:text-white'
           }`}
         >
-          <History className="h-4 w-4" />
-          <span>2. Sales, Edit &amp; Audit ({soldPlayers.length + unsoldPlayers.length})</span>
+          <History className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+          <span className="sm:hidden">2. Sales ({soldPlayers.length + unsoldPlayers.length})</span>
+          <span className="hidden sm:inline">
+            2. Sales, Edit &amp; Audit ({soldPlayers.length + unsoldPlayers.length})
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => setTab('teams')}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
+          className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition ${
             tab === 'teams'
               ? 'bg-amber-400 text-slate-950 shadow'
               : 'border border-slate-700 bg-slate-950 text-slate-300 hover:text-white'
           }`}
         >
-          <Settings className="h-4 w-4" />
-          <span>3. 8 Teams &amp; Settings</span>
+          <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+          <span className="sm:hidden">3. Teams</span>
+          <span className="hidden sm:inline">3. 8 Teams &amp; Settings</span>
         </button>
       </div>
 
@@ -556,7 +573,7 @@ export function LiveAuctionConsole({
               />
             </div>
 
-            <div className="max-h-[340px] overflow-y-auto space-y-1.5 pr-1">
+            <div className="max-h-[240px] sm:max-h-[340px] overflow-y-auto space-y-1.5 pr-1">
               {matchingDeskPlayers.length === 0 ? (
                 <p className="py-6 text-center text-xs text-slate-400">
                   No matching players found.
@@ -928,7 +945,7 @@ export function LiveAuctionConsole({
               {filteredResultsList.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#080E1B] p-4"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#080E1B] p-4"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-amber-300">

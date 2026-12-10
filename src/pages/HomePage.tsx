@@ -90,10 +90,12 @@ export function HomePage() {
               <div className="mt-7 flex flex-col min-[480px]:flex-row items-stretch min-[480px]:items-center justify-center lg:justify-start gap-3">
                 <Link
                   to="/register"
-                  className={`group inline-flex min-h-[52px] w-full min-[480px]:w-auto items-center justify-center gap-2.5 rounded-xl px-6 py-3.5 text-sm min-[360px]:text-base font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-[0.98] ${
-                    registrationOpen
-                      ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 hover:brightness-105'
-                      : 'border border-rose-500/40 bg-rose-950/50 text-rose-200 hover:bg-rose-950/80'
+                  className={`group inline-flex min-h-[52px] w-full min-[480px]:w-auto items-center justify-center gap-2.5 rounded-xl px-6 py-3.5 text-sm min-[360px]:text-base font-extrabold uppercase tracking-wider transition-transform duration-200 active:scale-[0.98] ${
+                    loading
+                      ? 'border border-amber-400/40 bg-amber-400/15 text-amber-200'
+                      : registrationOpen
+                        ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 hover:brightness-105'
+                        : 'border border-rose-500/40 bg-rose-950/70 text-rose-100 hover:bg-rose-950/90'
                   }`}
                 >
                   <span>{registrationOpen ? 'Register as Player' : 'Registration Closed'}</span>

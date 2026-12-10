@@ -156,7 +156,7 @@ export function AuctionHomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {confirmedTeams.map(({ team, playersBought, totalSpent: teamSpent, remainingPurse }) => (
               <Link
                 key={team.id}
@@ -175,21 +175,21 @@ export function AuctionHomePage() {
                     />
                   </div>
                 )}
-                <div className="p-3.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-xl font-extrabold uppercase text-white truncate">
+                <div className="p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <h3 className="font-display text-base sm:text-xl font-extrabold uppercase text-white truncate">
                       {team.name}
                     </h3>
-                    <span className="text-xs font-bold text-slate-300 shrink-0">
-                      {playersBought} bought
+                    <span className="text-[11px] sm:text-xs font-bold text-slate-300 shrink-0">
+                      {playersBought}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-300 space-y-0.5 border-t border-slate-800/80 pt-2">
+                  <div className="text-[11px] sm:text-xs text-slate-300 space-y-0.5 border-t border-slate-800/80 pt-1.5 sm:pt-2">
                     <p className="truncate">
-                      <span className="text-slate-500">Owner:</span> {team.owner_name || 'TBA'}
+                      <span className="text-slate-500">Own:</span> {team.owner_name || 'TBA'}
                     </p>
                     <p className="truncate">
-                      <span className="text-slate-500">Captain:</span>{' '}
+                      <span className="text-slate-500">Cap:</span>{' '}
                       <span className="text-amber-300">{team.captain_name || 'TBA'}</span>
                     </p>
                     <p className="truncate">
@@ -197,8 +197,8 @@ export function AuctionHomePage() {
                       <span className="text-emerald-300">{team.icon_player || 'TBA'}</span>
                     </p>
                   </div>
-                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                    <span className="text-slate-400">
+                  <div className="pt-1.5 sm:pt-2 border-t border-slate-800/80 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-0.5 text-[11px] sm:text-xs">
+                    <span className="text-slate-400 truncate">
                       Spent:{' '}
                       <strong className="text-amber-300">
                         {formatAuctionAmount(teamSpent, settings.currency_label)}
@@ -206,7 +206,7 @@ export function AuctionHomePage() {
                     </span>
                     {remainingPurse !== null && (
                       <span
-                        className={`font-extrabold ${
+                        className={`font-extrabold truncate ${
                           remainingPurse < 0 ? 'text-rose-400' : 'text-emerald-300'
                         }`}
                       >

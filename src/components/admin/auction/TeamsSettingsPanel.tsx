@@ -382,12 +382,12 @@ export function TeamsSettingsPanel({
               className="rounded-2xl border border-slate-800 bg-[#080E1B] p-4 space-y-3"
               style={{ borderTopWidth: '4px', borderTopColor: draft.color }}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-display text-lg font-extrabold uppercase text-white">
                   Slot #{team.slot_number} •{' '}
                   <span style={{ color: draft.color }}>{draft.short_code}</span>
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {PRESET_COLORS.map((c) => (
                     <button
                       key={c}
@@ -513,49 +513,51 @@ export function TeamsSettingsPanel({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <input
                   type="url"
                   value={draft.logo_url}
                   onChange={(e) => updateDraft(team, { logo_url: e.target.value })}
                   placeholder="Optional Small Logo URL"
-                  className="flex-1 min-w-[140px] min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-base text-white"
+                  className="w-full sm:flex-1 min-w-0 min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-base text-white"
                 />
-                {confirmResetTeamId === team.id ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleResetTeam(team)}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold uppercase text-white hover:bg-rose-500 disabled:opacity-50"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Confirm Clear</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setConfirmResetTeamId(team.id)}
-                    title="Clear team details back to Open Slot"
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Clear</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => handleSaveTeam(team)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300 disabled:opacity-50"
-                >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+                  {confirmResetTeamId === team.id ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleResetTeam(team)}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold uppercase text-white hover:bg-rose-500 disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Confirm Clear</span>
+                    </button>
                   ) : (
-                    <Check className="h-4 w-4" />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmResetTeamId(team.id)}
+                      title="Clear team details back to Open Slot"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Clear</span>
+                    </button>
                   )}
-                  <span>Save Team</span>
-                </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSaveTeam(team)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                  >
+                    {busy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Check className="h-4 w-4" />
+                    )}
+                    <span>Save Team</span>
+                  </button>
+                </div>
               </div>
             </div>
           )

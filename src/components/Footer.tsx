@@ -16,28 +16,28 @@ export function Footer() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-sm w-full sm:w-auto">
           <Link
             to="/"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
           >
             Home
           </Link>
           <Link
             to="/register"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
           >
             Register
           </Link>
           <Link
             to="/auction"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
           >
             Live Auction
           </Link>
           <Link
             to="/admin"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 hover:text-amber-300 active:bg-slate-900 transition-colors"
           >
             Organizer Login
           </Link>
