@@ -5,23 +5,12 @@ import {
   Gavel,
   Radio,
   Search,
-  ShieldCheck,
-  Undo2,
-  XCircle,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PlayerAvatar } from '../../components/admin/PlayerAvatar'
 import { useLiveAuction } from '../../hooks/useLiveAuction'
-import { isAuthorizedAdminEmail } from '../../lib/api'
-import {
-  markPlayerUnsold,
-  recordAuctionSale,
-  setNowBiddingPlayer,
-  undoLastAuctionAction,
-} from '../../lib/auctionApi'
 import { formatAuctionAmount } from '../../lib/formatters'
-import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { AuctionStatus } from '../../types/auction'
 
 type PoolTab = 'pending' | 'sold' | 'unsold' | 'ALL'
@@ -39,33 +28,11 @@ export function AuctionProjectorPage() {
     error,
     liveState,
     flashSalePlayerId,
-    refresh,
   } = useLiveAuction()
 
-  const [isAdmin, setIsAdmin] = useState(false)
   const [listFilter, setListFilter] = useState<PoolTab>('pending')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
-  const [priceInput, setPriceInput] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-
-  // Check if current browser session is the authorized organizer
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return
-    supabase.auth.getSession().then(({ data }) => {
-      setIsAdmin(Boolean(data.session && isAuthorizedAdminEmail(data.session.user?.email)))
-    })
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_e, nextSession) => {
-      setIsAdmin(Boolean(nextSession && isAuthorizedAdminEmail(nextSession.user?.email)))
-    })
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [])
 
   const latestSold = useMemo(() => soldPlayers[0] ?? null, [soldPlayers])
   const flashedSold = useMemo(
@@ -115,113 +82,6 @@ export function AuctionProjectorPage() {
 
   const activeSpotlight = selectedPlayer ?? nowBiddingPlayer ?? latestSold
 
-  async function handleSold() {
-    setActionMsg(null)
-    if (!selectedPlayer) {
-      setActionMsg({ type: 'err', text: 'Click a player from the list first.' })
-      return
-    }
-    if (selectedPlayer.auction_status === 'sold') {
-      setActionMsg({ type: 'err', text: `${selectedPlayer.full_name} is already SOLD.` })
-      return
-    }
-    if (!selectedTeamId) {
-      setActionMsg({ type: 'err', text: 'Select a team first.' })
-      return
-    }
-    const price = Number(priceInput)
-    if (!Number.isFinite(price) || price <= 0) {
-      setActionMsg({ type: 'err', text: 'Enter a valid final price (> 0).' })
-      return
-    }
-
-    setBusy(true)
-    try {
-      await recordAuctionSale(selectedPlayer.id, selectedTeamId, price)
-      const teamName =
-        teamSummaries.find((s) => s.team.id === selectedTeamId)?.team.name ?? 'Team'
-      setActionMsg({
-        type: 'ok',
-        text: `SOLD! #${selectedPlayer.sr_no} ${selectedPlayer.full_name} -> ${teamName} (${formatAuctionAmount(
-          price,
-          settings.currency_label
-        )})`,
-      })
-      setSelectedId(null)
-      setSelectedTeamId(null)
-      setPriceInput('')
-      await refresh()
-    } catch (err) {
-      setActionMsg({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to record sale.',
-      })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleUnsold() {
-    setActionMsg(null)
-    if (!selectedPlayer) {
-      setActionMsg({ type: 'err', text: 'Click a player from the list first.' })
-      return
-    }
-    setBusy(true)
-    try {
-      await markPlayerUnsold(selectedPlayer.id)
-      setActionMsg({
-        type: 'ok',
-        text: `Marked #${selectedPlayer.sr_no} ${selectedPlayer.full_name} as UNSOLD.`,
-      })
-      setSelectedId(null)
-      setPriceInput('')
-      await refresh()
-    } catch (err) {
-      setActionMsg({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to mark unsold.',
-      })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleUndo() {
-    setActionMsg(null)
-    setBusy(true)
-    try {
-      const res = await undoLastAuctionAction()
-      setActionMsg({
-        type: 'ok',
-        text: `Undid ${res.undone_action} for ${res.sr_no ? `#${res.sr_no} ` : ''}${res.player_name}.`,
-      })
-      await refresh()
-    } catch (err) {
-      setActionMsg({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Nothing to undo.',
-      })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleToggleNowBidding() {
-    if (!selectedPlayer) return
-    setActionMsg(null)
-    const isCurrent = nowBiddingPlayer?.id === selectedPlayer.id
-    try {
-      await setNowBiddingPlayer(isCurrent ? null : selectedPlayer.id)
-      await refresh()
-    } catch (err) {
-      setActionMsg({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to update Now Bidding.',
-      })
-    }
-  }
-
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#060911] text-white px-4 py-5 sm:px-8 sm:py-6 flex flex-col justify-between gap-5">
       {/* Top Venue Header */}
@@ -243,13 +103,6 @@ export function AuctionProjectorPage() {
             <span className="text-slate-700">•</span>
             <span className="text-amber-300">LEFT {pendingPlayers.length}</span>
           </div>
-
-          {isAdmin && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-[11px] font-extrabold uppercase text-amber-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Organizer Mode
-            </span>
-          )}
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-extrabold uppercase text-emerald-300">
             <Radio className="h-3.5 w-3.5" />
@@ -273,9 +126,9 @@ export function AuctionProjectorPage() {
         </div>
       )}
 
-      {/* Main 2-Column Stage: Left (Spotlight + Optional Admin Update) | Right (Clean Players List) */}
+      {/* Main 2-Column Read-Only Stage: Left (Spotlight + Recent Sales) | Right (Players List) */}
       <div className="grid gap-5 lg:grid-cols-12 items-start flex-1">
-        {/* LEFT COLUMN: Spotlight + Organizer Quick Sale */}
+        {/* LEFT COLUMN: Spotlight + Recent Sales */}
         <div className="lg:col-span-7 space-y-4">
           {flashedSold ? (
             <div
@@ -339,19 +192,17 @@ export function AuctionProjectorPage() {
                         ? 'SOLD PLAYER'
                         : activeSpotlight.auction_status === 'unsold'
                           ? 'UNSOLD PLAYER'
-                          : 'SELECTED PLAYER'}
+                          : 'PLAYER PREVIEW'}
                   </span>
                 </span>
 
-                {isAdmin && selectedPlayer && (
+                {selectedPlayer && (
                   <button
                     type="button"
-                    onClick={handleToggleNowBidding}
-                    className="min-h-[40px] rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/20"
+                    onClick={() => setSelectedId(null)}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:text-white"
                   >
-                    {nowBiddingPlayer?.id === selectedPlayer.id
-                      ? 'Clear Now Bidding'
-                      : 'Show as Now Bidding'}
+                    Back to Live
                   </button>
                 )}
               </div>
@@ -386,140 +237,49 @@ export function AuctionProjectorPage() {
               </h2>
               <p className="mt-1 text-sm text-slate-400">
                 {pendingPlayers.length > 0
-                  ? `${pendingPlayers.length} players in pool — select any player from the list.`
-                  : 'Run add_live_auction.sql in Supabase SQL Editor to load your 84 players.'}
+                  ? `${pendingPlayers.length} players waiting in the auction pool.`
+                  : 'Waiting for players to load.'}
               </p>
             </div>
           )}
 
-          {/* Organizer Live Sale Control (Visible ONLY when logged in as organizer) */}
-          {isAdmin && (
-            <div className="rounded-3xl border border-amber-400/35 bg-[#0B1324] p-5 space-y-4 shadow-xl">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-xl font-extrabold uppercase text-amber-300">
-                  Quick Update: Pick Team &amp; Final Price
-                </h3>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={handleUndo}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-amber-300 hover:border-amber-400/50"
-                >
-                  <Undo2 className="h-3.5 w-3.5" />
-                  <span>Undo Last</span>
-                </button>
-              </div>
-
-              {/* Team Pills */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {visibleTeams.map((s) => {
-                  const active = selectedTeamId === s.team.id
-                  return (
-                    <button
-                      key={s.team.id}
-                      type="button"
-                      onClick={() => setSelectedTeamId(s.team.id)}
-                      className={`min-h-[48px] rounded-xl border px-3 py-2 text-left transition ${
-                        active ? 'ring-2 ring-white shadow-lg' : 'border-slate-700'
-                      }`}
-                      style={{
-                        backgroundColor: active ? s.team.color : '#070D1B',
-                        borderColor: s.team.color,
-                        borderLeftWidth: '4px',
-                      }}
-                    >
-                      <p className="text-xs font-extrabold uppercase text-white truncate">
-                        {s.team.name}
-                      </p>
-                      <p className="text-[10px] text-slate-200/80">
-                        {s.playersBought} bought
-                        {s.remainingPurse !== null
-                          ? ` • ${formatAuctionAmount(s.remainingPurse, settings.currency_label)}`
-                          : ''}
-                      </p>
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Price + Quick Increments + SOLD / UNSOLD */}
-              <div className="grid gap-2.5 sm:grid-cols-12 items-center">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value)}
-                  placeholder={`Final Price (${settings.currency_label})`}
-                  className="sm:col-span-5 min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-display text-xl font-extrabold text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-                />
-                <div className="sm:col-span-7 flex flex-wrap gap-2">
-                  {[500, 1000, 5000].map((inc) => (
-                    <button
-                      key={inc}
-                      type="button"
-                      onClick={() =>
-                        setPriceInput(String((Number(priceInput || '0') || 0) + inc))
-                      }
-                      className="min-h-[48px] flex-1 rounded-xl border border-slate-700 bg-slate-950 px-2 text-xs font-extrabold text-amber-300 hover:border-amber-400"
-                    >
-                      +{inc.toLocaleString('en-IN')}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleSold}
-                    className="min-h-[48px] flex-[1.5] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-400 px-4 text-sm font-extrabold uppercase text-slate-950 hover:bg-emerald-300 disabled:opacity-50"
+          {/* Read-Only Recent Sales Feed */}
+          <div className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-5 space-y-3">
+            <h3 className="font-display text-xl font-extrabold uppercase text-white flex items-center gap-2">
+              <Gavel className="h-4 w-4 text-amber-400" />
+              <span>Latest Sales</span>
+            </h3>
+            {soldPlayers.length === 0 ? (
+              <p className="py-4 text-center text-xs sm:text-sm text-slate-500">
+                No sales recorded yet. Updates appear automatically here.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {soldPlayers.slice(0, 6).map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-800 bg-[#070C18] px-3.5 py-2.5"
+                    style={{
+                      borderLeftWidth: '4px',
+                      borderLeftColor: p.team?.color ?? '#10B981',
+                    }}
                   >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>SOLD</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleUnsold}
-                    className="min-h-[48px] inline-flex items-center justify-center gap-1 rounded-xl border border-rose-500/45 bg-rose-500/15 px-3 text-xs font-extrabold uppercase text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
-                  >
-                    <XCircle className="h-4 w-4" />
-                    <span>UNSOLD</span>
-                  </button>
-                </div>
-              </div>
-
-              {(() => {
-                const chosen = visibleTeams.find((s) => s.team.id === selectedTeamId)
-                const entered = Number(priceInput || '0')
-                if (
-                  chosen &&
-                  chosen.remainingPurse !== null &&
-                  Number.isFinite(entered) &&
-                  entered > chosen.remainingPurse
-                ) {
-                  return (
-                    <div className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200">
-                      Warning: {formatAuctionAmount(entered, settings.currency_label)} exceeds{' '}
-                      {chosen.team.name}&apos;s purse left (
-                      {formatAuctionAmount(chosen.remainingPurse, settings.currency_label)}).
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-white truncate">
+                        #{p.sr_no} {p.full_name}
+                      </p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {p.team?.name ?? 'Team'} • {p.playing_role}
+                      </p>
                     </div>
-                  )
-                }
-                return null
-              })()}
-
-              {actionMsg && (
-                <div
-                  className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-                    actionMsg.type === 'ok'
-                      ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200'
-                      : 'border-rose-500/40 bg-rose-950/40 text-rose-200'
-                  }`}
-                >
-                  {actionMsg.text}
-                </div>
-              )}
-            </div>
-          )}
+                    <span className="font-display text-base font-extrabold text-amber-300 shrink-0">
+                      {formatAuctionAmount(p.price, settings.currency_label)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* RIGHT COLUMN: Clean Players List (#5 -> #89) */}
