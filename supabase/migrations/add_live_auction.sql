@@ -66,17 +66,17 @@ CREATE TABLE IF NOT EXISTS public.auction_teams (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Seed 4 confirmed teams + 4 open slots (5-8)
-INSERT INTO public.auction_teams (slot_number, name, short_code, color, banner_url, owner_name, captain_name, icon_player)
+-- Seed 4 confirmed teams + 4 open slots (5-8) with 3000 starting points/purse
+INSERT INTO public.auction_teams (slot_number, name, short_code, color, banner_url, owner_name, captain_name, icon_player, purse)
 VALUES
-  (1, 'TIPU TIGER', 'TT', '#166534', '/teams/tipu-tiger.jpg', 'Omar Yaseen', 'Shahid', 'Jamshed'),
-  (2, 'TEAM 777', '777', '#CA8A04', '/teams/team-777.jpg', '', '', ''),
-  (3, 'TIGER FRIENDS', 'TF', '#16A34A', '/teams/tiger-friends.jpg', 'Siddik', 'Ajaz', 'Noor Ahmad'),
-  (4, 'TEAM ALI WARRIOR''S', 'AW', '#1D4ED8', '/teams/ali-warriors.jpg', 'Saqib', 'Razeek', 'Mohsin'),
-  (5, 'Team 5', 'T5', '#7C3AED', '', '', '', ''),
-  (6, 'Team 6', 'T6', '#0891B2', '', '', '', ''),
-  (7, 'Team 7', 'T7', '#EA580C', '', '', '', ''),
-  (8, 'Team 8', 'T8', '#4F46E5', '', '', '', '')
+  (1, 'TIPU TIGER', 'TT', '#166534', '/teams/tipu-tiger.jpg', 'Omar Yaseen', 'Shahid', 'Jamshed', 3000),
+  (2, 'TEAM 777', '777', '#CA8A04', '/teams/team-777.jpg', '', '', '', 3000),
+  (3, 'TIGER FRIENDS', 'TF', '#16A34A', '/teams/tiger-friends.jpg', 'Siddik', 'Ajaz', 'Noor Ahmad', 3000),
+  (4, 'TEAM ALI WARRIOR''S', 'AW', '#1D4ED8', '/teams/ali-warriors.jpg', 'Saqib', 'Razeek', 'Mohsin', 3000),
+  (5, 'Team 5', 'T5', '#7C3AED', '', '', '', '', 3000),
+  (6, 'Team 6', 'T6', '#0891B2', '', '', '', '', 3000),
+  (7, 'Team 7', 'T7', '#EA580C', '', '', '', '', 3000),
+  (8, 'Team 8', 'T8', '#4F46E5', '', '', '', '', 3000)
 ON CONFLICT (slot_number) DO NOTHING;
 
 -- 3. Auction Settings Table (singleton id = 1)

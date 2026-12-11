@@ -62,7 +62,7 @@ export function TeamsSettingsPanel({
     settings.target_squad_size !== null ? String(settings.target_squad_size) : ''
   )
   const [minBidReserve, setMinBidReserve] = useState(String(settings.min_bid_reserve ?? 0))
-  const [globalPurse, setGlobalPurse] = useState('')
+  const [globalPurse, setGlobalPurse] = useState('3000')
   const [applyingGlobalPurse, setApplyingGlobalPurse] = useState(false)
 
   const [savingTeamId, setSavingTeamId] = useState<string | null>(null)
@@ -355,7 +355,7 @@ export function TeamsSettingsPanel({
               min={0}
               value={globalPurse}
               onChange={(e) => setGlobalPurse(e.target.value)}
-              placeholder="Enter starting purse (e.g. 100000) — spent deducts automatically"
+              placeholder="Enter starting points (e.g. 3000) — spent deducts automatically"
               className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-base text-white"
             />
           </div>
