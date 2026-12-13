@@ -9,18 +9,39 @@ import {
   Shield,
   Users,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { AdminLogin } from '../components/admin/AdminLogin'
-import { FixturesDrawPanel } from '../components/organiser/FixturesDrawPanel'
-import { LiveScoringPanel } from '../components/organiser/LiveScoringPanel'
-import { OrganiserResultsPanel } from '../components/organiser/OrganiserResultsPanel'
-import { OrganiserTeamsPanel } from '../components/organiser/OrganiserTeamsPanel'
-import { SettingsDemoAuditPanel } from '../components/organiser/SettingsDemoAuditPanel'
 import { SkeletonCard } from '../components/ui/DesignSystem'
 import { useTournamentData } from '../hooks/useTournamentData'
 import { isAuthorizedAdminEmail, signOutAdmin } from '../lib/api'
 import { getPlayerCompleteness } from '../lib/cricketEngine'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+
+const FixturesDrawPanel = lazy(() =>
+  import('../components/organiser/FixturesDrawPanel').then((m) => ({
+    default: m.FixturesDrawPanel,
+  }))
+)
+const LiveScoringPanel = lazy(() =>
+  import('../components/organiser/LiveScoringPanel').then((m) => ({
+    default: m.LiveScoringPanel,
+  }))
+)
+const OrganiserResultsPanel = lazy(() =>
+  import('../components/organiser/OrganiserResultsPanel').then((m) => ({
+    default: m.OrganiserResultsPanel,
+  }))
+)
+const OrganiserTeamsPanel = lazy(() =>
+  import('../components/organiser/OrganiserTeamsPanel').then((m) => ({
+    default: m.OrganiserTeamsPanel,
+  }))
+)
+const SettingsDemoAuditPanel = lazy(() =>
+  import('../components/organiser/SettingsDemoAuditPanel').then((m) => ({
+    default: m.SettingsDemoAuditPanel,
+  }))
+)
 
 type OrganiserTab = 'home' | 'scoring' | 'fixtures' | 'teams' | 'results' | 'settings'
 
@@ -377,45 +398,47 @@ export function OrganiserAdminPage() {
         </div>
       )}
 
-      {tab === 'scoring' && (
-        <LiveScoringPanel
-          snapshot={snapshot}
-          initialFixtureId={preselectedFixtureId}
-          onRefresh={refresh}
-        />
-      )}
-      {tab === 'fixtures' && (
-        <FixturesDrawPanel
-          teams={snapshot.teams}
-          fixtures={snapshot.fixtures}
-          settings={snapshot.settings}
-          pointsTable={pointsTable}
-          onRefresh={refresh}
-        />
-      )}
-      {tab === 'teams' && (
-        <OrganiserTeamsPanel
-          teams={snapshot.teams}
-          targetSquadSize={targetSquadSize}
-          onRefresh={refresh}
-        />
-      )}
-      {tab === 'results' && (
-        <OrganiserResultsPanel
-          snapshot={snapshot}
-          onJumpToMatchScore={(fid) => {
-            setPreselectedFixtureId(fid)
-            setTab('scoring')
-          }}
-        />
-      )}
-      {tab === 'settings' && (
-        <SettingsDemoAuditPanel
-          settings={snapshot.settings}
-          hasDemoData={hasDemoData}
-          onRefresh={refresh}
-        />
-      )}
+      <Suspense fallback={<SkeletonCard className="h-64" />}>
+        {tab === 'scoring' && (
+          <LiveScoringPanel
+            snapshot={snapshot}
+            initialFixtureId={preselectedFixtureId}
+            onRefresh={refresh}
+          />
+        )}
+        {tab === 'fixtures' && (
+          <FixturesDrawPanel
+            teams={snapshot.teams}
+            fixtures={snapshot.fixtures}
+            settings={snapshot.settings}
+            pointsTable={pointsTable}
+            onRefresh={refresh}
+          />
+        )}
+        {tab === 'teams' && (
+          <OrganiserTeamsPanel
+            teams={snapshot.teams}
+            targetSquadSize={targetSquadSize}
+            onRefresh={refresh}
+          />
+        )}
+        {tab === 'results' && (
+          <OrganiserResultsPanel
+            snapshot={snapshot}
+            onJumpToMatchScore={(fid) => {
+              setPreselectedFixtureId(fid)
+              setTab('scoring')
+            }}
+          />
+        )}
+        {tab === 'settings' && (
+          <SettingsDemoAuditPanel
+            settings={snapshot.settings}
+            hasDemoData={hasDemoData}
+            onRefresh={refresh}
+          />
+        )}
+      </Suspense>
 
       {/* Mobile Bottom 4-Tab Navigation: Live | Fixtures | Teams | Results */}
       <nav

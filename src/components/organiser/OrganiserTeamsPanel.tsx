@@ -33,6 +33,9 @@ interface OrganiserTeamsPanelProps {
   onRefresh: () => Promise<void>
 }
 
+let cachedAdminLinks: TeamAccessLink[] = []
+let cachedAdminPlayers: TournamentPlayer[] = []
+
 export function OrganiserTeamsPanel({
   teams,
   targetSquadSize = 15,
@@ -40,8 +43,10 @@ export function OrganiserTeamsPanel({
 }: OrganiserTeamsPanelProps) {
   const realTeams = useMemo(() => teams.filter((t) => !t.is_demo), [teams])
   const [selectedTeamId, setSelectedTeamId] = useState<string>(realTeams[0]?.id ?? '')
-  const [links, setLinks] = useState<TeamAccessLink[]>([])
-  const [playersWithMobile, setPlayersWithMobile] = useState<TournamentPlayer[]>([])
+  const [links, setLinks] = useState<TeamAccessLink[]>(() => cachedAdminLinks)
+  const [playersWithMobile, setPlayersWithMobile] = useState<TournamentPlayer[]>(
+    () => cachedAdminPlayers
+  )
   const [copiedTeamId, setCopiedTeamId] = useState<string | null>(null)
   const [confirmRegenId, setConfirmRegenId] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -62,6 +67,8 @@ export function OrganiserTeamsPanel({
         adminFetchTeamLinks(),
         adminFetchPlayersWithContacts(),
       ])
+      cachedAdminLinks = l
+      cachedAdminPlayers = p
       setLinks(l)
       setPlayersWithMobile(p)
     } catch (err) {
@@ -73,6 +80,8 @@ export function OrganiserTeamsPanel({
     let active = true
     Promise.all([adminFetchTeamLinks(), adminFetchPlayersWithContacts()])
       .then(([l, p]) => {
+        cachedAdminLinks = l
+        cachedAdminPlayers = p
         if (!active) return
         setLinks(l)
         setPlayersWithMobile(p)

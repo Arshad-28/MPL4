@@ -1,4 +1,12 @@
-import { useCallback, useContext, useEffect, useMemo, useState, createContext } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { fetchPublicTournamentSnapshot } from '../lib/api'
 import {
   calculateLeaderboards,
@@ -20,6 +28,8 @@ export interface TournamentDataValue {
   liveState: LiveConnectionState
   refresh: () => Promise<void>
 }
+
+const CACHE_KEY = 'mpl4_public_snapshot_v1'
 
 const EMPTY_SNAPSHOT: TournamentSnapshot = {
   settings: {
@@ -47,29 +57,90 @@ const EMPTY_SNAPSHOT: TournamentSnapshot = {
   balls: [],
 }
 
+function loadCachedSnapshot(): TournamentSnapshot | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<TournamentSnapshot>
+    if (
+      !parsed ||
+      !parsed.settings ||
+      !Array.isArray(parsed.teams) ||
+      !Array.isArray(parsed.players) ||
+      !Array.isArray(parsed.fixtures) ||
+      !Array.isArray(parsed.matches) ||
+      !Array.isArray(parsed.innings) ||
+      !Array.isArray(parsed.balls)
+    ) {
+      return null
+    }
+    return parsed as TournamentSnapshot
+  } catch {
+    return null
+  }
+}
+
+function saveCachedSnapshot(data: TournamentSnapshot) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data))
+  } catch {
+    // Ignore storage quota restrictions
+  }
+}
+
 export const TournamentDataContext = createContext<TournamentDataValue | null>(null)
 
 export function useStandaloneTournamentData(): TournamentDataValue {
-  const [snapshot, setSnapshot] = useState<TournamentSnapshot>(EMPTY_SNAPSHOT)
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
+  const initialCached = useMemo(() => loadCachedSnapshot(), [])
+  const [snapshot, setSnapshot] = useState<TournamentSnapshot>(
+    () => initialCached ?? EMPTY_SNAPSHOT
+  )
+  const [loading, setLoading] = useState<boolean>(
+    () => isSupabaseConfigured && !initialCached
+  )
   const [error, setError] = useState<string | null>(null)
   const [liveState, setLiveState] = useState<LiveConnectionState>('connecting')
+
+  const inFlightRef = useRef<Promise<void> | null>(null)
+  const debounceTimerRef = useRef<number | null>(null)
+  const liveStateRef = useRef<LiveConnectionState>('connecting')
 
   const refresh = useCallback(async () => {
     if (!isSupabaseConfigured) {
       setLoading(false)
       return
     }
-    try {
-      const next = await fetchPublicTournamentSnapshot()
-      setSnapshot(next)
-      setError(null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load tournament data.')
-    } finally {
-      setLoading(false)
+    if (inFlightRef.current) {
+      return inFlightRef.current
     }
+
+    const task = (async () => {
+      try {
+        const next = await fetchPublicTournamentSnapshot()
+        setSnapshot(next)
+        saveCachedSnapshot(next)
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to load tournament data.')
+      } finally {
+        setLoading(false)
+        inFlightRef.current = null
+      }
+    })()
+
+    inFlightRef.current = task
+    return task
   }, [])
+
+  const scheduleRealtimeRefresh = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current)
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null
+      void refresh()
+    }, 250)
+  }, [refresh])
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return
@@ -82,33 +153,53 @@ export function useStandaloneTournamentData(): TournamentDataValue {
 
     const channel = supabase
       .channel('mpl4-live-tournament-feed')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'balls' }, () => refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'innings' }, () => refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'fixtures' }, () => refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, () => refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_settings' }, () =>
-        refresh()
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'balls' }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'innings' }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'fixtures' }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, scheduleRealtimeRefresh)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'tournament_settings' },
+        scheduleRealtimeRefresh
       )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
+          liveStateRef.current = 'live'
           setLiveState('live')
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          liveStateRef.current = 'polling'
           setLiveState('polling')
         }
       })
 
+    // Adaptive fallback polling: slower when WebSocket Realtime is live, paused in background tabs
+    let tickCount = 0
     const timer = window.setInterval(() => {
-      refresh()
-    }, 8000)
+      if (document.visibilityState === 'hidden') return
+      tickCount += 1
+      if (liveStateRef.current === 'live' && tickCount % 3 !== 0) return
+      void refresh()
+    }, 10000)
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       active = false
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current)
+      }
       window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
       supabase?.removeChannel(channel)
     }
-  }, [refresh])
+  }, [refresh, scheduleRealtimeRefresh])
 
   const pointsTable = useMemo(() => calculatePointsTable(snapshot), [snapshot])
   const leaderboards = useMemo(() => calculateLeaderboards(snapshot), [snapshot])
