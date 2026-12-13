@@ -2,6 +2,7 @@ import { Award, CalendarDays, MapPin, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LiveBadge } from '../components/tournament/LiveBadge'
+import { LiveMiniScorecard } from '../components/tournament/LiveMiniScorecard'
 import { EmptyState, SkeletonCard, TeamChip } from '../components/ui/DesignSystem'
 import { getTeamAccentColor } from '../lib/themeColors'
 import { useTournamentData } from '../hooks/useTournamentData'
@@ -244,6 +245,18 @@ export function MatchesPage() {
               ? playerMap.get(match.player_of_match_id)?.name ?? null
               : null
 
+            const liveInn =
+              fixture.status === 'live' && match
+                ? matchInnings.find((i) => i.innings_no === match.current_innings_no) ?? null
+                : null
+            const liveInnBalls = liveInn
+              ? snapshot.balls.filter((b) => b.innings_id === liveInn.id)
+              : []
+            const liveSum =
+              liveInn && match
+                ? computeInningsSummary(liveInn, liveInnBalls, snapshot.players, match)
+                : null
+
             return (
               <Link
                 key={fixture.id}
@@ -316,6 +329,46 @@ export function MatchesPage() {
                     </span>
                   </div>
                 </div>
+
+                {liveInn && liveSum && (
+                  <div className="mt-3">
+                    <LiveMiniScorecard
+                      compact
+                      striker={
+                        liveInn.striker_id
+                          ? liveSum.batting.find((b) => b.playerId === liveInn.striker_id) ?? null
+                          : null
+                      }
+                      nonStriker={
+                        liveInn.non_striker_id
+                          ? liveSum.batting.find((b) => b.playerId === liveInn.non_striker_id) ??
+                            null
+                          : null
+                      }
+                      strikerNameFallback={
+                        liveInn.striker_id ? playerMap.get(liveInn.striker_id)?.name : undefined
+                      }
+                      nonStrikerNameFallback={
+                        liveInn.non_striker_id
+                          ? playerMap.get(liveInn.non_striker_id)?.name
+                          : undefined
+                      }
+                      bowler={
+                        liveInn.current_bowler_id
+                          ? liveSum.bowling.find((bw) => bw.playerId === liveInn.current_bowler_id) ??
+                            null
+                          : null
+                      }
+                      bowlerNameFallback={
+                        liveInn.current_bowler_id
+                          ? playerMap.get(liveInn.current_bowler_id)?.name
+                          : undefined
+                      }
+                      recentBalls={liveInnBalls.slice(-6)}
+                      nextIsFreeHit={liveSum.nextIsFreeHit}
+                    />
+                  </div>
+                )}
 
                 <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 ds-small">
                   <div className="space-y-0.5">

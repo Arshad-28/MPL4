@@ -20,6 +20,7 @@ import {
   LiveEventOverlay,
   SoundToggle,
 } from '../components/tournament/LiveEventOverlay'
+import { LiveMiniScorecard } from '../components/tournament/LiveMiniScorecard'
 import { PlayerTagBadges } from '../components/tournament/PlayerTagBadge'
 import { EmptyState, SkeletonCard, TeamChip } from '../components/ui/DesignSystem'
 import { useTournamentData } from '../hooks/useTournamentData'
@@ -258,6 +259,65 @@ export function MatchCentrePage() {
           </div>
         )}
       </section>
+
+      {fixture.status === 'live' && activeLiveInn && activeSummary && (
+        <section className="ds-card p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: 'var(--live)' }}
+            >
+              ● On The Crease Now
+            </span>
+            <span className="ds-small font-semibold text-[var(--text-muted)] tabular-nums">
+              CRR {activeSummary.runRate}
+              {activeLiveInn.target_runs !== null
+                ? ` • Target ${activeLiveInn.target_runs}`
+                : ''}
+            </span>
+          </div>
+          <LiveMiniScorecard
+            striker={
+              activeLiveInn.striker_id
+                ? activeSummary.batting.find((b) => b.playerId === activeLiveInn.striker_id) ??
+                  null
+                : null
+            }
+            nonStriker={
+              activeLiveInn.non_striker_id
+                ? activeSummary.batting.find(
+                    (b) => b.playerId === activeLiveInn.non_striker_id
+                  ) ?? null
+                : null
+            }
+            strikerNameFallback={
+              activeLiveInn.striker_id ? playerMap.get(activeLiveInn.striker_id)?.name : undefined
+            }
+            nonStrikerNameFallback={
+              activeLiveInn.non_striker_id
+                ? playerMap.get(activeLiveInn.non_striker_id)?.name
+                : undefined
+            }
+            strikerId={activeLiveInn.striker_id}
+            nonStrikerId={activeLiveInn.non_striker_id}
+            bowler={
+              activeLiveInn.current_bowler_id
+                ? activeSummary.bowling.find(
+                    (bw) => bw.playerId === activeLiveInn.current_bowler_id
+                  ) ?? null
+                : null
+            }
+            bowlerNameFallback={
+              activeLiveInn.current_bowler_id
+                ? playerMap.get(activeLiveInn.current_bowler_id)?.name
+                : undefined
+            }
+            bowlerId={activeLiveInn.current_bowler_id}
+            recentBalls={activeLiveBalls.slice(-6)}
+            nextIsFreeHit={activeSummary.nextIsFreeHit}
+          />
+        </section>
+      )}
 
       {/* Tabs: Scorecard | Commentary | Squads | Info */}
       <div className="ds-segmented grid grid-cols-4 gap-1 sm:inline-grid">

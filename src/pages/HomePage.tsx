@@ -12,11 +12,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SupabaseSetupNotice } from '../components/SupabaseSetupNotice'
 import { LiveBadge } from '../components/tournament/LiveBadge'
-import {
-  BallChip,
-  LiveEventOverlay,
-  SoundToggle,
-} from '../components/tournament/LiveEventOverlay'
+import { LiveEventOverlay, SoundToggle } from '../components/tournament/LiveEventOverlay'
+import { LiveMiniScorecard } from '../components/tournament/LiveMiniScorecard'
 import { SkeletonCard, TeamChip } from '../components/ui/DesignSystem'
 import { useTournamentData } from '../hooks/useTournamentData'
 import { computeInningsSummary, formatRunRate } from '../lib/cricketEngine'
@@ -72,6 +69,18 @@ export function HomePage() {
     const bowler = inn?.current_bowler_id
       ? summary?.bowling.find((b) => b.playerId === inn.current_bowler_id) ?? null
       : null
+    const firstInn =
+      match.current_innings_no > 1
+        ? snapshot.innings.find((i) => i.match_id === match.id && i.innings_no === 1) ?? null
+        : null
+    const firstInnSummary = firstInn
+      ? computeInningsSummary(
+          firstInn,
+          snapshot.balls.filter((b) => b.innings_id === firstInn.id),
+          snapshot.players,
+          match
+        )
+      : null
 
     return {
       fixture: liveFixture,
@@ -80,6 +89,7 @@ export function HomePage() {
       summary,
       batTeam,
       bowlTeam,
+      firstInnSummary,
       striker,
       nonStriker,
       bowler,
@@ -171,125 +181,111 @@ export function HomePage() {
             </Link>
           </div>
 
-          <Link to={`/matches/${liveMatchCard.fixture.id}`} className="block p-4 sm:p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <TeamChip
-                    code={liveMatchCard.batTeam?.short_code}
-                    name={liveMatchCard.batTeam?.name}
-                    color={liveMatchCard.batTeam?.color}
-                    slotNumber={liveMatchCard.batTeam?.slot_number}
-                    solid
-                  />
-                  <span className="font-display text-xl font-bold uppercase text-[var(--text)]">
-                    {liveMatchCard.batTeam?.name ?? 'Batting Team'}
-                  </span>
-                  <span className="ds-small text-[var(--text-muted)]">vs</span>
-                  <TeamChip
-                    code={liveMatchCard.bowlTeam?.short_code}
-                    name={liveMatchCard.bowlTeam?.name}
-                    color={liveMatchCard.bowlTeam?.color}
-                    slotNumber={liveMatchCard.bowlTeam?.slot_number}
-                  />
-                </div>
-
-                <div className="flex items-baseline gap-3">
-                  <span className="ds-score-hero text-[var(--text)]">
-                    {liveMatchCard.summary.totalRuns}/{liveMatchCard.summary.wickets}
-                  </span>
-                  <span className="font-display text-xl font-semibold text-[var(--text-muted)] tabular-nums">
-                    ({liveMatchCard.summary.oversDisplay} / {liveMatchCard.inn.max_overs} ov)
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 ds-small tabular-nums">
-                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 font-semibold text-[var(--text)]">
-                  CRR <strong className="ml-1">{liveMatchCard.summary.runRate}</strong>
-                </span>
-                {liveMatchCard.inn.target_runs !== null && (
-                  <span
-                    className="rounded-full border px-3 py-1.5 font-semibold"
-                    style={{
-                      borderColor: 'var(--primary)',
-                      backgroundColor: 'var(--primary-soft)',
-                      color: 'var(--primary)',
-                    }}
-                  >
-                    Need{' '}
-                    {Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns)}{' '}
-                    off{' '}
-                    {Math.max(
-                      0,
-                      liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
+          <div className="p-4 sm:p-6 space-y-4">
+            <Link to={`/matches/${liveMatchCard.fixture.id}`} className="block space-y-3 group">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <TeamChip
+                      code={liveMatchCard.batTeam?.short_code}
+                      name={liveMatchCard.batTeam?.name}
+                      color={liveMatchCard.batTeam?.color}
+                      slotNumber={liveMatchCard.batTeam?.slot_number}
+                      solid
+                    />
+                    <span className="font-display text-xl font-bold uppercase text-[var(--text)] group-hover:text-[var(--primary)] transition-colors">
+                      {liveMatchCard.batTeam?.name ?? 'Batting Team'}
+                    </span>
+                    <span className="ds-small text-[var(--text-muted)]">vs</span>
+                    <TeamChip
+                      code={liveMatchCard.bowlTeam?.short_code}
+                      name={liveMatchCard.bowlTeam?.name}
+                      color={liveMatchCard.bowlTeam?.color}
+                      slotNumber={liveMatchCard.bowlTeam?.slot_number}
+                    />
+                    {liveMatchCard.firstInnSummary && (
+                      <span className="ds-small font-semibold text-[var(--text-muted)] tabular-nums">
+                        {liveMatchCard.firstInnSummary.totalRuns}/
+                        {liveMatchCard.firstInnSummary.wickets} (
+                        {liveMatchCard.firstInnSummary.oversDisplay})
+                      </span>
                     )}
-                    b (RRR{' '}
-                    {formatRunRate(
-                      Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns),
-                      Math.max(
-                        1,
+                  </div>
+
+                  <div className="flex items-baseline gap-3">
+                    <span className="ds-score-hero text-[var(--text)]">
+                      {liveMatchCard.summary.totalRuns}/{liveMatchCard.summary.wickets}
+                    </span>
+                    <span className="font-display text-xl font-semibold text-[var(--text-muted)] tabular-nums">
+                      ({liveMatchCard.summary.oversDisplay} / {liveMatchCard.inn.max_overs} ov)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 ds-small tabular-nums">
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 font-semibold text-[var(--text)]">
+                    CRR <strong className="ml-1">{liveMatchCard.summary.runRate}</strong>
+                  </span>
+                  {liveMatchCard.inn.target_runs !== null && (
+                    <span
+                      className="rounded-full border px-3 py-1.5 font-semibold"
+                      style={{
+                        borderColor: 'var(--primary)',
+                        backgroundColor: 'var(--primary-soft)',
+                        color: 'var(--primary)',
+                      }}
+                    >
+                      Need{' '}
+                      {Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns)}{' '}
+                      off{' '}
+                      {Math.max(
+                        0,
                         liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
+                      )}
+                      b (RRR{' '}
+                      {formatRunRate(
+                        Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns),
+                        Math.max(
+                          1,
+                          liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
+                        )
+                      )}
                       )
-                    )}
-                    )
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Batters & Bowler + Last 6 Balls */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[var(--border)]">
-              <div className="ds-card-raised p-3 space-y-1.5 tabular-nums">
-                <p className="ds-small font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  At The Crease
-                </p>
-                {liveMatchCard.striker ? (
-                  <div className="flex items-center justify-between text-base font-semibold text-[var(--text)]">
-                    <span className="truncate">{liveMatchCard.striker.name} *</span>
-                    <span>
-                      {liveMatchCard.striker.runs} ({liveMatchCard.striker.balls})
-                    </span>
-                  </div>
-                ) : (
-                  <p className="ds-small text-[var(--text-muted)]">Selecting batter...</p>
-                )}
-                {liveMatchCard.nonStriker && (
-                  <div className="flex items-center justify-between ds-small text-[var(--text-muted)]">
-                    <span className="truncate">{liveMatchCard.nonStriker.name}</span>
-                    <span>
-                      {liveMatchCard.nonStriker.runs} ({liveMatchCard.nonStriker.balls})
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="ds-card-raised p-3 space-y-2 tabular-nums">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="ds-small font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    Bowler
-                  </span>
-                  {liveMatchCard.bowler && (
-                    <span className="ds-small font-semibold text-[var(--text)]">
-                      {liveMatchCard.bowler.name} • {liveMatchCard.bowler.oversDisplay}-
-                      {liveMatchCard.bowler.maidens}-{liveMatchCard.bowler.runsConceded}-
-                      {liveMatchCard.bowler.wickets}
                     </span>
                   )}
                 </div>
-
-                {liveMatchCard.recentBalls.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {liveMatchCard.recentBalls.map((b) => (
-                      <BallChip key={b.id} ball={b} size="xs" />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="ds-small text-[var(--text-muted)]">Awaiting first delivery</p>
-                )}
               </div>
+            </Link>
+
+            {/* Broadcast Live Batters & Bowler Mini-Scorecard (No extra click needed!) */}
+            <div className="pt-3 border-t border-[var(--border)]">
+              <LiveMiniScorecard
+                striker={liveMatchCard.striker}
+                nonStriker={liveMatchCard.nonStriker}
+                strikerNameFallback={
+                  liveMatchCard.inn.striker_id
+                    ? playerMap.get(liveMatchCard.inn.striker_id)?.name
+                    : undefined
+                }
+                nonStrikerNameFallback={
+                  liveMatchCard.inn.non_striker_id
+                    ? playerMap.get(liveMatchCard.inn.non_striker_id)?.name
+                    : undefined
+                }
+                strikerId={liveMatchCard.inn.striker_id}
+                nonStrikerId={liveMatchCard.inn.non_striker_id}
+                bowler={liveMatchCard.bowler}
+                bowlerNameFallback={
+                  liveMatchCard.inn.current_bowler_id
+                    ? playerMap.get(liveMatchCard.inn.current_bowler_id)?.name
+                    : undefined
+                }
+                bowlerId={liveMatchCard.inn.current_bowler_id}
+                recentBalls={liveMatchCard.recentBalls}
+                nextIsFreeHit={liveMatchCard.summary.nextIsFreeHit}
+              />
             </div>
-          </Link>
+          </div>
         </section>
       ) : (
         <section className="ds-card p-6 text-center space-y-2">
