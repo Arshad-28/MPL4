@@ -7,11 +7,10 @@ import {
   LiveEventOverlay,
   SoundToggle,
 } from '../components/tournament/LiveEventOverlay'
+import { TeamChip } from '../components/ui/DesignSystem'
+import { getTeamAccentColor } from '../lib/themeColors'
 import { useTournamentData } from '../hooks/useTournamentData'
-import {
-  computeInningsSummary,
-  formatRunRate,
-} from '../lib/cricketEngine'
+import { computeInningsSummary, formatRunRate } from '../lib/cricketEngine'
 
 export function MatchProjectorPage() {
   const { fixtureId } = useParams<{ fixtureId: string }>()
@@ -42,8 +41,7 @@ export function MatchProjectorPage() {
   }, [match, snapshot.innings])
 
   const innBalls = useMemo(
-    () =>
-      activeInnings ? snapshot.balls.filter((b) => b.innings_id === activeInnings.id) : [],
+    () => (activeInnings ? snapshot.balls.filter((b) => b.innings_id === activeInnings.id) : []),
     [activeInnings, snapshot.balls]
   )
 
@@ -65,7 +63,7 @@ export function MatchProjectorPage() {
     : null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#060911] text-white px-4 py-5 sm:px-10 sm:py-8 flex flex-col justify-between gap-6">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)] text-[var(--text)] px-4 py-5 sm:px-10 sm:py-8 flex flex-col justify-between gap-6">
       <LiveEventOverlay
         match={match}
         innings={activeInnings}
@@ -75,25 +73,20 @@ export function MatchProjectorPage() {
         soundEnabled={soundEnabled}
       />
 
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-4xl font-extrabold uppercase tracking-wider text-white">
-            MPL SEASON 4 <span className="text-amber-400">KODLIPETE</span>
+          <h1 className="font-display text-2xl sm:text-4xl font-bold uppercase tracking-[0.02em] text-[var(--text)]">
+            MPL SEASON 4 <span style={{ color: 'var(--accent)' }}>KODLIPETE</span>
           </h1>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            {fixture
-              ? `Match #${fixture.match_no} • ${fixture.venue}`
-              : 'Live Match Big Screen'}
+          <p className="ds-small font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            {fixture ? `Match #${fixture.match_no} • ${fixture.venue}` : 'Live Match Big Screen'}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
           <LiveBadge liveState={liveState} compact />
-          <Link
-            to={fixture ? `/matches/${fixture.id}` : '/'}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 hover:text-white"
-          >
+          <Link to={fixture ? `/matches/${fixture.id}` : '/'} className="ds-btn ds-btn-secondary">
             <ArrowLeft className="h-4 w-4" />
             <span>Exit Screen</span>
           </Link>
@@ -101,83 +94,105 @@ export function MatchProjectorPage() {
       </header>
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center text-slate-400">
+        <div className="flex-1 flex items-center justify-center text-[var(--text-muted)]">
           Loading live scoreboard...
         </div>
       ) : !match || !activeInnings || !summary ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center gap-3">
-          <Gavel className="h-14 w-14 text-amber-400" />
-          <h2 className="font-display text-4xl font-extrabold uppercase">Match Waiting to Start</h2>
+          <Gavel className="h-14 w-14" style={{ color: 'var(--accent)' }} />
+          <h2 className="ds-page-title text-[var(--text)]">Match Waiting to Start</h2>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col justify-center gap-6">
-          {/* Main Scoreboard Banner */}
+        <div className="flex-1 flex flex-col justify-center gap-6 tabular-nums">
           <div
-            className="rounded-3xl border-2 border-amber-400/45 bg-gradient-to-br from-[#101F3F] via-[#0B1324] to-[#080D1A] p-6 sm:p-10 shadow-2xl space-y-5"
-            style={{ borderLeftWidth: '10px', borderLeftColor: batTeam?.color ?? '#F5B700' }}
+            className="ds-card p-6 sm:p-10 space-y-5"
+            style={{
+              borderLeftWidth: '8px',
+              borderLeftColor: getTeamAccentColor(batTeam?.color, batTeam?.slot_number),
+            }}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500 px-3 py-1 text-xs font-extrabold uppercase">
-                  <Radio className="h-3.5 w-3.5" />
-                  {match.status === 'completed'
-                    ? 'FINAL'
-                    : activeInnings.is_super_over
-                      ? 'SUPER OVER'
-                      : `INNINGS ${activeInnings.innings_no}`}
-                </span>
-                <span className="font-display text-2xl sm:text-4xl font-extrabold uppercase text-white">
-                  {batTeam?.name} <span className="text-slate-500 text-xl">vs</span> {bowlTeam?.name}
+                <TeamChip
+                  code={batTeam?.short_code}
+                  color={batTeam?.color}
+                  slotNumber={batTeam?.slot_number}
+                  solid
+                />
+                <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-[var(--text)]">
+                  {batTeam?.name}
+                </h2>
+                <span className="text-lg font-semibold text-[var(--text-muted)]">
+                  vs {bowlTeam?.short_code}
                 </span>
               </div>
-              <span className="font-display text-xl sm:text-2xl font-bold text-amber-300">
-                CRR {summary.runRate}
+              <span
+                className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase text-white"
+                style={{ backgroundColor: 'var(--live)' }}
+              >
+                <Radio className="h-3.5 w-3.5" />
+                <span>{activeInnings.is_super_over ? 'SUPER OVER' : `INNINGS ${activeInnings.innings_no}`}</span>
               </span>
             </div>
 
-            <div className="flex flex-wrap items-baseline gap-5">
-              <span className="font-display text-7xl sm:text-9xl font-extrabold text-amber-300 leading-none">
-                {summary.totalRuns}/{summary.wickets}
-              </span>
-              <span className="font-display text-3xl sm:text-5xl font-bold text-slate-200">
-                ({summary.oversDisplay} / {activeInnings.max_overs} ov)
-              </span>
-            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <div className="flex items-baseline gap-4">
+                <span className="font-display text-7xl sm:text-9xl font-bold text-[var(--text)] leading-none">
+                  {summary.totalRuns}/{summary.wickets}
+                </span>
+                <span className="font-display text-3xl sm:text-5xl font-bold text-[var(--text-muted)]">
+                  ({summary.oversDisplay} / {activeInnings.max_overs} ov)
+                </span>
+              </div>
 
-            {activeInnings.target_runs !== null && match.status !== 'completed' && (
-              <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-5 py-3 font-display text-2xl sm:text-3xl font-extrabold text-emerald-200">
-                TARGET {activeInnings.target_runs} • NEED{' '}
-                {Math.max(0, activeInnings.target_runs - summary.totalRuns)} RUNS IN{' '}
-                {Math.max(0, activeInnings.max_overs * 6 - summary.legalBalls)} BALLS (RRR{' '}
-                {formatRunRate(
-                  Math.max(0, activeInnings.target_runs - summary.totalRuns),
-                  Math.max(1, activeInnings.max_overs * 6 - summary.legalBalls)
+              <div className="text-right space-y-1">
+                <p className="font-display text-2xl sm:text-3xl font-bold text-[var(--text)]">
+                  CRR: <span style={{ color: 'var(--accent)' }}>{summary.runRate}</span>
+                </p>
+                {activeInnings.target_runs !== null && (
+                  <p className="font-display text-2xl sm:text-3xl font-bold" style={{ color: 'var(--primary)' }}>
+                    Need {Math.max(0, activeInnings.target_runs - summary.totalRuns)} off{' '}
+                    {Math.max(0, activeInnings.max_overs * 6 - summary.legalBalls)} balls (RRR{' '}
+                    {formatRunRate(
+                      Math.max(0, activeInnings.target_runs - summary.totalRuns),
+                      Math.max(1, activeInnings.max_overs * 6 - summary.legalBalls)
+                    )}
+                    )
+                  </p>
                 )}
-                )
               </div>
-            )}
+            </div>
 
             {match.result_summary && (
-              <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/20 px-5 py-3 font-display text-2xl sm:text-4xl font-extrabold text-emerald-300">
-                {match.result_summary}
+              <div
+                className="rounded-2xl border px-5 py-3 text-center"
+                style={{
+                  borderColor: 'var(--primary)',
+                  backgroundColor: 'var(--primary-soft)',
+                }}
+              >
+                <p className="font-display text-3xl font-bold uppercase" style={{ color: 'var(--primary)' }}>
+                  {match.result_summary}
+                </p>
               </div>
             )}
           </div>
 
-          {/* Crease + Bowler + Ball Strip */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="rounded-2xl border border-slate-800 bg-[#0B1324] p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Batters</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="ds-card p-5 space-y-3">
+              <p className="ds-small font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                Batters at Crease
+              </p>
               {striker && (
-                <div className="flex items-center justify-between font-display text-2xl font-extrabold text-white">
+                <div className="flex items-center justify-between text-2xl font-bold text-[var(--text)]">
                   <span>{striker.name} *</span>
-                  <span className="text-amber-300">
+                  <span style={{ color: 'var(--accent)' }}>
                     {striker.runs} ({striker.balls})
                   </span>
                 </div>
               )}
               {nonStriker && (
-                <div className="flex items-center justify-between font-display text-xl font-bold text-slate-300">
+                <div className="flex items-center justify-between text-xl text-[var(--text-muted)]">
                   <span>{nonStriker.name}</span>
                   <span>
                     {nonStriker.runs} ({nonStriker.balls})
@@ -186,24 +201,20 @@ export function MatchProjectorPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#0B1324] p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Bowler</p>
-              {bowler && (
-                <div className="flex items-center justify-between font-display text-2xl font-extrabold text-white">
-                  <span>{bowler.name}</span>
-                  <span className="text-emerald-300">
-                    {bowler.oversDisplay}-{bowler.maidens}-{bowler.runsConceded}-{bowler.wickets}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-[#0B1324] p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Recent Balls
-              </p>
+            <div className="ds-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="ds-small font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                  Current Bowler
+                </p>
+                {bowler && (
+                  <p className="text-xl font-bold" style={{ color: 'var(--primary)' }}>
+                    {bowler.name} ({bowler.oversDisplay}-{bowler.maidens}-{bowler.runsConceded}-
+                    {bowler.wickets})
+                  </p>
+                )}
+              </div>
               <div className="flex flex-wrap gap-2">
-                {innBalls.slice(-10).map((b) => (
+                {innBalls.slice(-6).map((b) => (
                   <BallChip key={b.id} ball={b} size="lg" />
                 ))}
               </div>

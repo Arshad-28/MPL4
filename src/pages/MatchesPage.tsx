@@ -2,6 +2,8 @@ import { Award, CalendarDays, MapPin, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LiveBadge } from '../components/tournament/LiveBadge'
+import { EmptyState, SkeletonCard, TeamChip } from '../components/ui/DesignSystem'
+import { getTeamAccentColor } from '../lib/themeColors'
 import { useTournamentData } from '../hooks/useTournamentData'
 import { computeInningsSummary } from '../lib/cricketEngine'
 import type { FixtureStatus } from '../types/tournament'
@@ -47,7 +49,6 @@ export function MatchesPage() {
       })
       .sort((a, b) => {
         if (filter === 'history') {
-          // Newest completed matches first
           return b.match_no - a.match_no
         }
         return orderWeight[a.status] - orderWeight[b.status] || a.match_no - b.match_no
@@ -55,73 +56,149 @@ export function MatchesPage() {
   }, [snapshot.fixtures, filter, teamFilter, stageFilter])
 
   return (
-    <div className="mx-auto max-w-5xl px-3.5 py-5 sm:px-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="font-display text-3xl font-extrabold uppercase text-white flex items-center gap-2">
-            <CalendarDays className="h-6 w-6 text-amber-400" />
+          <h1 className="ds-page-title text-[var(--text)] flex items-center gap-2">
+            <CalendarDays className="h-6 w-6" style={{ color: 'var(--accent)' }} />
             <span>Matches &amp; History</span>
           </h1>
-          <p className="text-xs text-slate-400">Tap any match for full scorecard &amp; ball-by-ball.</p>
+          <p className="ds-small text-[var(--text-muted)]">
+            Tap any match for full scorecard &amp; ball-by-ball.
+          </p>
         </div>
         <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} />
       </div>
 
-      {/* Filter Tabs (Includes Results / History) */}
-      <div className="grid grid-cols-4 gap-1.5 sm:inline-flex rounded-2xl border border-slate-800 bg-[#0B1324] p-1.5">
+      {/* Segmented Control: Live | Upcoming | Results | All */}
+      <div className="ds-segmented grid grid-cols-4 gap-1 sm:inline-grid">
         {(
           [
-            ['ALL', 'All'],
             ['live', 'Live'],
             ['scheduled', 'Upcoming'],
-            ['history', 'Results / History'],
+            ['history', 'Results'],
+            ['ALL', 'All'],
           ] as [MatchFilter, string][]
-        ).map(([val, label]) => (
-          <button
-            key={val}
-            type="button"
-            onClick={() => setFilter(val)}
-            className={`min-h-[40px] rounded-xl px-1.5 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-extrabold uppercase transition leading-tight ${
-              filter === val
-                ? 'bg-amber-400 text-slate-950 shadow'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        ).map(([val, label]) => {
+          const active = filter === val
+          return (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setFilter(val)}
+              className="min-h-[48px] rounded-[var(--radius-control)] px-1 sm:px-4 text-[11px] sm:text-sm font-semibold uppercase tracking-normal sm:tracking-wide whitespace-nowrap transition-colors"
+              style={
+                active
+                  ? { backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }
+                  : { color: 'var(--text-muted)' }
+              }
+            >
+              {label}
+            </button>
+          )
+        })}
       </div>
 
-      {/* Team & Stage Filters */}
-      <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">
-        <select
-          value={teamFilter}
-          onChange={(e) => setTeamFilter(e.target.value)}
-          aria-label="Filter by team"
-          className="min-h-[42px] rounded-xl border border-slate-800 bg-[#0B1324] px-3 text-xs sm:text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
-        >
-          <option value="ALL">All Teams</option>
-          {snapshot.teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+      {/* Stage Filter Chips (Horizontal scroll) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {(
+          [
+            ['ALL', 'All Stages'],
+            ['league', 'League Stage'],
+            ['knockout', 'Knockouts'],
+          ] as [StageFilter, string][]
+        ).map(([val, label]) => {
+          const active = stageFilter === val
+          return (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setStageFilter(val)}
+              className="min-h-[40px] shrink-0 rounded-full border px-3.5 ds-small font-semibold transition-colors"
+              style={
+                active
+                  ? {
+                      borderColor: 'var(--primary)',
+                      backgroundColor: 'var(--primary-soft)',
+                      color: 'var(--primary)',
+                    }
+                  : {
+                      borderColor: 'var(--border)',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--text-muted)',
+                    }
+              }
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
 
-        <select
-          value={stageFilter}
-          onChange={(e) => setStageFilter(e.target.value as StageFilter)}
-          aria-label="Filter by stage"
-          className="min-h-[42px] rounded-xl border border-slate-800 bg-[#0B1324] px-3 text-xs sm:text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
+      {/* Team Filter Chips (Horizontal scroll) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => setTeamFilter('ALL')}
+          className="min-h-[40px] shrink-0 rounded-full border px-3.5 ds-small font-semibold transition-colors"
+          style={
+            teamFilter === 'ALL'
+              ? {
+                  borderColor: 'var(--primary)',
+                  backgroundColor: 'var(--primary-soft)',
+                  color: 'var(--primary)',
+                }
+              : {
+                  borderColor: 'var(--border)',
+                  backgroundColor: 'var(--surface)',
+                  color: 'var(--text-muted)',
+                }
+          }
         >
-          <option value="ALL">All Stages</option>
-          <option value="league">League Stage</option>
-          <option value="knockout">Knockouts</option>
-        </select>
+          All Teams
+        </button>
+        {snapshot.teams.map((t) => {
+          const active = teamFilter === t.id
+          const accent = getTeamAccentColor(t.color, t.slot_number)
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTeamFilter(t.id)}
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3 ds-small font-semibold transition-colors"
+              style={
+                active
+                  ? {
+                      borderColor: accent,
+                      backgroundColor: 'var(--surface-2)',
+                      color: 'var(--text)',
+                    }
+                  : {
+                      borderColor: 'var(--border)',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--text-muted)',
+                    }
+              }
+            >
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: accent }}
+              />
+              <span>{t.short_code}</span>
+            </button>
+          )
+        })}
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
+        <div
+          className="ds-card p-4 ds-small"
+          style={{
+            borderColor: 'var(--live)',
+            backgroundColor: 'var(--live-soft)',
+            color: 'var(--live)',
+          }}
+        >
           {error}
         </div>
       )}
@@ -129,21 +206,19 @@ export function MatchesPage() {
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-32 rounded-2xl border border-slate-800 bg-[#0B1324] animate-pulse" />
+            <SkeletonCard key={n} className="h-36" />
           ))}
         </div>
       ) : filteredFixtures.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-700 bg-[#0B1324]/60 py-14 text-center px-4 space-y-1">
-          <Trophy className="mx-auto h-8 w-8 text-slate-600" />
-          <p className="font-display text-xl font-bold uppercase text-slate-300">
-            {filter === 'history' ? 'No Completed Matches Yet' : 'No Matches Found'}
-          </p>
-          <p className="text-xs text-slate-500">
-            {filter === 'history'
+        <EmptyState
+          icon={Trophy}
+          title={filter === 'history' ? 'No Completed Matches Yet' : 'No Matches Found'}
+          description={
+            filter === 'history'
               ? 'Finished matches with full scorecards will stay archived here.'
-              : 'Try changing filters or check back after the fixture draw.'}
-          </p>
-        </div>
+              : 'Try changing filters or check back after the fixture draw.'
+          }
+        />
       ) : (
         <div className="space-y-3">
           {filteredFixtures.map((fixture) => {
@@ -173,24 +248,30 @@ export function MatchesPage() {
               <Link
                 key={fixture.id}
                 to={`/matches/${fixture.id}`}
-                className={`block rounded-2xl border bg-[#0B1324] p-4 transition hover:border-amber-400/50 ${
-                  fixture.status === 'live'
-                    ? 'border-emerald-400/60 shadow-lg shadow-emerald-500/10'
-                    : 'border-slate-800'
-                }`}
+                className="block ds-card p-4 transition-colors hover:border-[var(--primary)]"
+                style={
+                  fixture.status === 'live' ? { borderColor: 'var(--live)' } : undefined
+                }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase text-slate-400 mb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 ds-small font-semibold uppercase text-[var(--text-muted)] mb-3">
                   <span>
                     Match #{fixture.match_no} • {fixture.stage.replace('_', ' ')}
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+                    style={
                       fixture.status === 'live'
-                        ? 'bg-rose-500 text-white'
+                        ? { backgroundColor: 'var(--live)', color: '#FFFFFF' }
                         : fixture.status === 'completed'
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35'
-                          : 'bg-slate-800 text-amber-300'
-                    }`}
+                          ? {
+                              backgroundColor: 'var(--primary-soft)',
+                              color: 'var(--primary)',
+                            }
+                          : {
+                              backgroundColor: 'var(--surface-2)',
+                              color: 'var(--text-muted)',
+                            }
+                    }
                   >
                     {fixture.status === 'live'
                       ? 'LIVE'
@@ -200,61 +281,68 @@ export function MatchesPage() {
                   </span>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5 tabular-nums">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="h-3.5 w-3.5 rounded-full shrink-0"
-                        style={{ backgroundColor: teamA?.color ?? '#64748B' }}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TeamChip
+                        code={teamA?.short_code}
+                        color={teamA?.color}
+                        slotNumber={teamA?.slot_number}
+                        solid
                       />
-                      <span className="font-display text-lg sm:text-xl font-extrabold uppercase text-white truncate">
+                      <span className="font-display text-lg sm:text-xl font-bold uppercase text-[var(--text)] truncate">
                         {teamA?.name ?? 'Team A'}
                       </span>
                     </div>
-                    <span className="font-display text-lg font-extrabold text-amber-300 shrink-0">
+                    <span className="font-display text-xl font-bold text-[var(--text)] shrink-0">
                       {scoreA ?? '—'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="h-3.5 w-3.5 rounded-full shrink-0"
-                        style={{ backgroundColor: teamB?.color ?? '#64748B' }}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TeamChip
+                        code={teamB?.short_code}
+                        color={teamB?.color}
+                        slotNumber={teamB?.slot_number}
+                        solid
                       />
-                      <span className="font-display text-lg sm:text-xl font-extrabold uppercase text-white truncate">
+                      <span className="font-display text-lg sm:text-xl font-bold uppercase text-[var(--text)] truncate">
                         {teamB?.name ?? 'Team B'}
                       </span>
                     </div>
-                    <span className="font-display text-lg font-extrabold text-amber-300 shrink-0">
+                    <span className="font-display text-xl font-bold text-[var(--text)] shrink-0">
                       {scoreB ?? '—'}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 ds-small">
                   <div className="space-y-0.5">
                     {match?.result_summary ? (
-                      <p className="font-bold text-emerald-300">{match.result_summary}</p>
+                      <p className="font-semibold" style={{ color: 'var(--primary)' }}>
+                        {match.result_summary}
+                      </p>
                     ) : (
-                      <p className="text-slate-400">
+                      <p className="text-[var(--text-muted)]">
                         {fixture.match_date || 'Date TBA'} {fixture.match_time}
                       </p>
                     )}
                     {potm && (
-                      <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                      <p
+                        className="inline-flex items-center gap-1 font-semibold"
+                        style={{ color: 'var(--accent)' }}
+                      >
                         <Award className="h-3.5 w-3.5" />
                         POTM: {potm}
                       </p>
                     )}
                   </div>
-                  <div className="text-right text-[11px] text-slate-400">
-                    {fixture.match_date && match?.result_summary && (
-                      <p>{fixture.match_date}</p>
-                    )}
+                  <div className="text-right text-[var(--text-muted)]">
+                    {fixture.match_date && match?.result_summary && <p>{fixture.match_date}</p>}
                     {fixture.venue && (
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-amber-400" />
+                        <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
                         {fixture.venue}
                       </span>
                     )}

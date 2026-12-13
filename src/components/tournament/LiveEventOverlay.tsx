@@ -18,26 +18,35 @@ export function BallChip({
   size?: 'xs' | 'sm' | 'lg'
 }) {
   const label = formatBallShortLabel(ball)
-  const colorClass = ball.is_wicket
-    ? 'bg-rose-600 text-white shadow-sm shadow-rose-500/30'
+  const chipStyle = ball.is_wicket
+    ? { backgroundColor: 'var(--wicket)', color: '#FFFFFF', borderColor: 'transparent' }
     : ball.runs_bat === 6
-      ? 'bg-purple-600 text-white shadow-sm shadow-purple-500/30'
+      ? { backgroundColor: 'var(--six)', color: '#FFFFFF', borderColor: 'transparent' }
       : ball.runs_bat === 4
-        ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
+        ? { backgroundColor: 'var(--four)', color: '#FFFFFF', borderColor: 'transparent' }
         : ball.extras_type !== 'none'
-          ? 'border border-amber-400/50 bg-amber-400/20 text-amber-300'
-          : 'bg-slate-800 text-slate-200'
+          ? {
+              backgroundColor: 'var(--warning-soft)',
+              color: 'var(--warning)',
+              borderColor: 'var(--warning)',
+            }
+          : {
+              backgroundColor: 'var(--surface-2)',
+              color: 'var(--text)',
+              borderColor: 'var(--border)',
+            }
 
   const sizeClass =
     size === 'lg'
-      ? 'h-10 min-w-[40px] rounded-xl px-2 font-display text-lg'
+      ? 'h-11 min-w-[44px] rounded-xl px-2.5 font-display text-lg'
       : size === 'xs'
-        ? 'h-6 min-w-[24px] rounded-md px-1 text-[10px]'
-        : 'h-7 min-w-[28px] rounded-lg px-1.5 text-xs'
+        ? 'h-7 min-w-[28px] rounded-full px-1.5 text-[11px]'
+        : 'h-8 min-w-[32px] rounded-full px-2 text-xs'
 
   return (
     <span
-      className={`inline-flex items-center justify-center font-extrabold shrink-0 ${sizeClass} ${colorClass}`}
+      style={chipStyle}
+      className={`inline-flex items-center justify-center border font-bold tabular-nums shrink-0 ${sizeClass}`}
     >
       {label}
     </span>
@@ -56,13 +65,22 @@ export function SoundToggle({
       type="button"
       onClick={onToggle}
       aria-label={enabled ? 'Mute event sound effects' : 'Enable event sound effects'}
-      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+      className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold transition-colors"
+      style={
         enabled
-          ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
-          : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
-      }`}
+          ? {
+              borderColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent)',
+            }
+          : {
+              borderColor: 'var(--border)',
+              backgroundColor: 'var(--surface-2)',
+              color: 'var(--text-muted)',
+            }
+      }
     >
-      {enabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+      {enabled ? <Volume2 className="h-4 w-4 shrink-0" /> : <VolumeX className="h-4 w-4 shrink-0" />}
       <span className="hidden sm:inline">{enabled ? 'Sound On' : 'Sound Off'}</span>
     </button>
   )
@@ -296,88 +314,151 @@ export function LiveEventOverlay({
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-3"
+      className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4"
     >
       {activeEvent.kind === 'four' && (
         <div
-          className="animate-celebrate-in relative w-full max-w-md overflow-hidden rounded-3xl border-2 bg-[#070C18]/95 px-6 py-4 text-center shadow-2xl"
-          style={{ borderColor: activeEvent.teamColor }}
+          className="animate-celebrate-in relative w-full max-w-md overflow-hidden rounded-[var(--radius-card)] border-2 px-6 py-4 text-center"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--four)',
+          }}
         >
           <div
-            className="animate-boundary-race absolute top-1/2 left-0 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-lg"
-            style={{ boxShadow: `0 0 18px ${activeEvent.teamColor}` }}
+            className="animate-boundary-race absolute top-1/2 left-0 h-5 w-5 -translate-y-1/2 rounded-full"
+            style={{ backgroundColor: 'var(--four)' }}
           />
-          <p className="font-display text-5xl font-extrabold uppercase tracking-wider text-blue-400">
+          <p
+            className="font-display text-5xl font-bold uppercase tracking-[0.02em]"
+            style={{ color: 'var(--four)' }}
+          >
             FOUR!
           </p>
-          <p className="text-xs font-bold uppercase tracking-widest text-slate-200 mt-1">
+          <p className="ds-small font-semibold uppercase tracking-wider text-[var(--text)] mt-1">
             {activeEvent.batterName} races it to the boundary
           </p>
         </div>
       )}
 
       {activeEvent.kind === 'six' && (
-        <div className="animate-celebrate-in relative w-full max-w-md overflow-hidden rounded-3xl border-2 border-purple-400 bg-gradient-to-br from-purple-950/95 via-[#0B1324]/95 to-amber-950/80 px-6 py-5 text-center shadow-2xl">
-          <div className="animate-six-launch mx-auto mb-1 h-4 w-4 rounded-full bg-amber-400 shadow-lg shadow-amber-400/60" />
-          <p className="font-display text-5xl sm:text-6xl font-extrabold uppercase tracking-wider text-purple-300">
+        <div
+          className="animate-celebrate-in relative w-full max-w-md overflow-hidden rounded-[var(--radius-card)] border-2 px-6 py-5 text-center"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--six)',
+          }}
+        >
+          <div
+            className="animate-six-launch mx-auto mb-1 h-4 w-4 rounded-full"
+            style={{ backgroundColor: 'var(--six)' }}
+          />
+          <p
+            className="font-display text-5xl sm:text-6xl font-bold uppercase tracking-[0.02em]"
+            style={{ color: 'var(--six)' }}
+          >
             SIX!
           </p>
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-300 mt-1">
+          <p
+            className="ds-small font-semibold uppercase tracking-wider mt-1"
+            style={{ color: 'var(--accent)' }}
+          >
             Maximum by {activeEvent.batterName}!
           </p>
         </div>
       )}
 
       {activeEvent.kind === 'wicket' && (
-        <div className="animate-celebrate-in w-full max-w-md rounded-3xl border-2 border-rose-500 bg-gradient-to-br from-rose-950/95 to-[#0B1324]/95 px-6 py-4 text-center shadow-2xl">
+        <div
+          className="animate-celebrate-in w-full max-w-md rounded-[var(--radius-card)] border-2 px-6 py-4 text-center"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--wicket)',
+          }}
+        >
           <div className="animate-wicket-shake mx-auto mb-1 inline-flex items-end gap-1.5">
-            <span className="h-5 w-1 rounded-t bg-amber-300" />
-            <span className="h-5 w-1 rounded-t bg-amber-300 -rotate-12" />
-            <span className="h-5 w-1 rounded-t bg-amber-300 rotate-12" />
+            <span className="h-5 w-1 rounded-t" style={{ backgroundColor: 'var(--accent)' }} />
+            <span
+              className="h-5 w-1 rounded-t -rotate-12"
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
+            <span
+              className="h-5 w-1 rounded-t rotate-12"
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
           </div>
-          <p className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-wider text-rose-400">
+          <p
+            className="font-display text-4xl sm:text-5xl font-bold uppercase tracking-[0.02em]"
+            style={{ color: 'var(--wicket)' }}
+          >
             WICKET!
           </p>
-          <p className="text-sm font-extrabold text-white mt-0.5">{activeEvent.batterName}</p>
-          <p className="text-xs text-rose-200">
+          <p className="text-base font-bold text-[var(--text)] mt-0.5">{activeEvent.batterName}</p>
+          <p className="ds-small text-[var(--text-muted)]">
             {activeEvent.howOut} • b {activeEvent.bowlerName}
           </p>
         </div>
       )}
 
       {(activeEvent.kind === 'fifty' || activeEvent.kind === 'hundred') && (
-        <div className="animate-celebrate-in w-full max-w-sm rounded-2xl border-2 border-amber-400 bg-[#0B1324]/95 px-5 py-3.5 text-center shadow-2xl">
-          <Sparkles className="mx-auto h-5 w-5 text-amber-400" />
-          <p className="font-display text-3xl font-extrabold uppercase text-amber-300">
+        <div
+          className="animate-celebrate-in w-full max-w-sm rounded-[var(--radius-card)] border-2 px-5 py-3.5 text-center"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)' }}
+        >
+          <Sparkles className="mx-auto h-5 w-5" style={{ color: 'var(--accent)' }} />
+          <p
+            className="font-display text-3xl font-bold uppercase"
+            style={{ color: 'var(--accent)' }}
+          >
             {activeEvent.kind === 'hundred' ? 'CENTURY! 100*' : 'FIFTY! 50*'}
           </p>
-          <p className="text-xs font-bold text-white">
+          <p className="ds-small font-semibold text-[var(--text)]">
             {activeEvent.batterName} ({activeEvent.runs})
           </p>
         </div>
       )}
 
       {activeEvent.kind === 'five_for' && (
-        <div className="animate-celebrate-in w-full max-w-sm rounded-2xl border-2 border-purple-400 bg-[#0B1324]/95 px-5 py-3.5 text-center shadow-2xl">
-          <p className="font-display text-3xl font-extrabold uppercase text-purple-300">
+        <div
+          className="animate-celebrate-in w-full max-w-sm rounded-[var(--radius-card)] border-2 px-5 py-3.5 text-center"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--six)' }}
+        >
+          <p
+            className="font-display text-3xl font-bold uppercase"
+            style={{ color: 'var(--six)' }}
+          >
             5-WICKET HAUL!
           </p>
-          <p className="text-xs font-bold text-white">{activeEvent.bowlerName}</p>
+          <p className="ds-small font-semibold text-[var(--text)]">{activeEvent.bowlerName}</p>
         </div>
       )}
 
       {activeEvent.kind === 'hat_trick' && (
-        <div className="animate-celebrate-in w-full max-w-sm rounded-2xl border-2 border-amber-400 bg-rose-950/95 px-5 py-3.5 text-center shadow-2xl">
-          <p className="font-display text-4xl font-extrabold uppercase text-amber-300">
+        <div
+          className="animate-celebrate-in w-full max-w-sm rounded-[var(--radius-card)] border-2 px-5 py-3.5 text-center"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--wicket)' }}
+        >
+          <p
+            className="font-display text-4xl font-bold uppercase"
+            style={{ color: 'var(--accent)' }}
+          >
             HAT-TRICK!
           </p>
-          <p className="text-xs font-bold text-white">3 in 3 by {activeEvent.bowlerName}!</p>
+          <p className="ds-small font-semibold text-[var(--text)]">
+            3 in 3 by {activeEvent.bowlerName}!
+          </p>
         </div>
       )}
 
       {activeEvent.kind === 'free_hit' && (
-        <div className="animate-celebrate-in rounded-full border-2 border-amber-400 bg-amber-400 px-5 py-2 text-center shadow-xl">
-          <p className="font-display text-xl font-extrabold uppercase text-slate-950 flex items-center gap-1.5">
+        <div
+          className="animate-celebrate-in rounded-full border-2 px-5 py-2 text-center"
+          style={{
+            backgroundColor: 'var(--accent)',
+            borderColor: 'var(--accent)',
+            color: 'var(--on-accent)',
+          }}
+        >
+          <p className="font-display text-xl font-bold uppercase flex items-center gap-1.5">
             <Zap className="h-4 w-4" />
             <span>FREE HIT NEXT BALL!</span>
           </p>
@@ -385,19 +466,34 @@ export function LiveEventOverlay({
       )}
 
       {activeEvent.kind === 'extra_tag' && (
-        <div className="animate-celebrate-in rounded-full border border-amber-400/70 bg-[#0B1324]/95 px-4 py-1.5 shadow-xl">
-          <p className="font-display text-lg font-extrabold uppercase text-amber-300">
+        <div
+          className="animate-celebrate-in rounded-full border px-4 py-1.5"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--warning)',
+          }}
+        >
+          <p
+            className="font-display text-lg font-bold uppercase"
+            style={{ color: 'var(--warning)' }}
+          >
             {activeEvent.label}
           </p>
         </div>
       )}
 
       {activeEvent.kind === 'innings_end' && (
-        <div className="animate-celebrate-in w-full max-w-sm rounded-2xl border border-amber-400/70 bg-[#0B1324]/95 px-5 py-3.5 text-center shadow-2xl">
-          <p className="font-display text-2xl font-extrabold uppercase text-amber-300">
+        <div
+          className="animate-celebrate-in w-full max-w-sm rounded-[var(--radius-card)] border px-5 py-3.5 text-center"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)' }}
+        >
+          <p
+            className="font-display text-2xl font-bold uppercase"
+            style={{ color: 'var(--accent)' }}
+          >
             END OF INNINGS
           </p>
-          <p className="text-xs font-bold text-white">
+          <p className="ds-small font-semibold text-[var(--text)]">
             {activeEvent.teamName}: {activeEvent.scoreText}
           </p>
         </div>
@@ -405,10 +501,13 @@ export function LiveEventOverlay({
 
       {activeEvent.kind === 'match_win' && (
         <div
-          className="animate-celebrate-in relative w-full max-w-md overflow-hidden rounded-3xl border-2 bg-[#070C18]/95 px-6 py-5 text-center shadow-2xl"
-          style={{ borderColor: activeEvent.teamColor }}
+          className="animate-celebrate-in relative w-full max-w-md overflow-hidden rounded-[var(--radius-card)] border-2 px-6 py-5 text-center"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: activeEvent.teamColor,
+          }}
         >
-          {['#F5B700', '#10B981', '#3B82F6', '#EC4899', '#F5B700', '#10B981'].map((c, idx) => (
+          {['#F5B301', '#22C55E', '#3B82F6', '#A855F7', '#F5B301', '#22C55E'].map((c, idx) => (
             <span
               key={idx}
               className="animate-confetti-fall absolute top-0 h-2.5 w-2.5 rounded-sm"
@@ -419,11 +518,13 @@ export function LiveEventOverlay({
               }}
             />
           ))}
-          <Trophy className="mx-auto h-8 w-8 text-amber-400" />
-          <p className="font-display text-3xl sm:text-4xl font-extrabold uppercase text-white mt-1">
+          <Trophy className="mx-auto h-8 w-8" style={{ color: 'var(--accent)' }} />
+          <p className="font-display text-3xl sm:text-4xl font-bold uppercase text-[var(--text)] mt-1">
             {activeEvent.teamName}
           </p>
-          <p className="text-sm font-bold text-emerald-300 mt-0.5">{activeEvent.summary}</p>
+          <p className="text-sm font-bold mt-0.5" style={{ color: 'var(--primary)' }}>
+            {activeEvent.summary}
+          </p>
         </div>
       )}
     </div>

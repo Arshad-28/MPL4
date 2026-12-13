@@ -173,32 +173,56 @@ export function FixturesDrawPanel({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs sm:text-sm text-rose-200">
-          <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+        <div
+          className="ds-card px-4 py-3 flex items-start gap-2 ds-small"
+          style={{
+            borderColor: 'var(--live)',
+            backgroundColor: 'var(--live-soft)',
+            color: 'var(--live)',
+          }}
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
       {success && (
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-xs sm:text-sm text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div
+          className="ds-card px-4 py-3 flex items-start gap-2 ds-small"
+          style={{
+            borderColor: 'var(--primary)',
+            backgroundColor: 'var(--primary-soft)',
+            color: 'var(--primary)',
+          }}
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{success}</span>
         </div>
       )}
 
       {/* Random Dice Draw Box */}
-      <section className="rounded-3xl border border-amber-400/35 bg-[#0B1324] p-4 sm:p-6 space-y-4">
+      <section className="ds-card p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
-              <Dices className={`h-6 w-6 text-amber-400 ${rollingDice ? 'animate-spin' : ''}`} />
+            <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
+              <Dices
+                className={`h-6 w-6 ${rollingDice ? 'animate-spin' : ''}`}
+                style={{ color: 'var(--accent)' }}
+              />
               <span>Random Fixture Dice Draw</span>
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="ds-small text-[var(--text-muted)]">
               No repetition, avoids back-to-back matches. Locks automatically once Match #1 starts.
             </p>
           </div>
           {settings.fixtures_locked && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-extrabold uppercase text-rose-300">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase"
+              style={{
+                borderColor: 'var(--live)',
+                backgroundColor: 'var(--live-soft)',
+                color: 'var(--live)',
+              }}
+            >
               <Lock className="h-3.5 w-3.5" />
               <span>League Draw Locked</span>
             </span>
@@ -207,21 +231,21 @@ export function FixturesDrawPanel({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+            <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
               Format
             </label>
             <select
               value={drawMode}
               disabled={settings.fixtures_locked}
               onChange={(e) => setDrawMode(e.target.value as 'single' | 'double')}
-              className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="ds-input"
             >
               <option value="single">Single Round-Robin</option>
               <option value="double">Double Round-Robin</option>
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+            <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
               Default Date
             </label>
             <input
@@ -229,11 +253,11 @@ export function FixturesDrawPanel({
               value={defaultDate}
               onChange={(e) => setDefaultDate(e.target.value)}
               placeholder="e.g. Sunday"
-              className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="ds-input"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+            <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
               Start Time
             </label>
             <input
@@ -241,18 +265,18 @@ export function FixturesDrawPanel({
               value={defaultTime}
               onChange={(e) => setDefaultTime(e.target.value)}
               placeholder="e.g. 09:00 AM"
-              className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="ds-input"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+            <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
               Venue
             </label>
             <input
               type="text"
               value={defaultVenue}
               onChange={(e) => setDefaultVenue(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="ds-input"
             />
           </div>
         </div>
@@ -262,10 +286,16 @@ export function FixturesDrawPanel({
             type="button"
             disabled={rollingDice || settings.fixtures_locked}
             onClick={handleRollDice}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 hover:bg-amber-300 disabled:opacity-45"
+            className="ds-btn ds-btn-primary w-full sm:w-auto uppercase"
           >
             <Dices className={`h-4 w-4 ${rollingDice ? 'animate-spin' : ''}`} />
-            <span>{rollingDice ? 'Rolling Dice...' : drafts.length > 0 ? 'Re-Roll Draw' : 'Roll Dice & Draw Fixtures'}</span>
+            <span>
+              {rollingDice
+                ? 'Rolling Dice...'
+                : drafts.length > 0
+                  ? 'Re-Roll Draw'
+                  : 'Roll Dice & Draw Fixtures'}
+            </span>
           </button>
 
           {drafts.length > 0 && !rollingDice && (
@@ -273,7 +303,8 @@ export function FixturesDrawPanel({
               type="button"
               disabled={savingDraw}
               onClick={handleSaveDraw}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 hover:bg-emerald-300 disabled:opacity-50"
+              className="ds-btn w-full sm:w-auto uppercase"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
             >
               {savingDraw ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               <span>Save {drafts.length} Fixtures</span>
@@ -283,24 +314,28 @@ export function FixturesDrawPanel({
 
         {/* Animated Reveal Preview */}
         {drafts.length > 0 && (
-          <div className="space-y-2 pt-3 border-t border-slate-800">
-            <p className="text-xs font-bold uppercase text-amber-300">
+          <div className="space-y-2 pt-3 border-t border-[var(--border)]">
+            <p className="ds-small font-bold uppercase" style={{ color: 'var(--accent)' }}>
               Drawn Preview ({Math.min(revealedCount, drafts.length)}/{drafts.length})
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1 tabular-nums">
               {drafts.slice(0, revealedCount).map((d) => {
                 const tA = teamMap.get(d.team_a_id)
                 const tB = teamMap.get(d.team_b_id)
                 return (
                   <div
                     key={d.match_no}
-                    className="animate-celebrate-in rounded-xl border border-slate-800 bg-[#080E1B] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                    className="animate-celebrate-in ds-card-raised px-3.5 py-2.5 flex items-center justify-between gap-2 ds-small"
                   >
-                    <span className="font-mono font-bold text-amber-300">#{d.match_no}</span>
-                    <span className="font-bold text-white truncate">
-                      {tA?.name} <span className="text-slate-500">vs</span> {tB?.name}
+                    <span className="font-mono font-bold" style={{ color: 'var(--accent)' }}>
+                      #{d.match_no}
                     </span>
-                    <span className="text-[10px] text-slate-400 shrink-0">Rd {d.round_no}</span>
+                    <span className="font-semibold text-[var(--text)] truncate">
+                      {tA?.name} <span className="text-[var(--text-muted)]">vs</span> {tB?.name}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                      Rd {d.round_no}
+                    </span>
                   </div>
                 )
               })}
@@ -310,13 +345,13 @@ export function FixturesDrawPanel({
       </section>
 
       {/* Add Knockout Matches */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-6 space-y-4">
+      <section className="ds-card p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-xl font-extrabold uppercase text-white">
+            <h3 className="ds-section-title text-[var(--text)]">
               Add Knockout Match (Semi-Final / Final)
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="ds-small text-[var(--text-muted)]">
               Pick qualifiers directly or prefill Top 1 vs 4 / Top 2 vs 3 from Points Table.
             </p>
           </div>
@@ -329,7 +364,8 @@ export function FixturesDrawPanel({
                   setKoTeamA(pointsTable[0].team.id)
                   setKoTeamB(pointsTable[3].team.id)
                 }}
-                className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-300"
+                className="ds-btn ds-btn-secondary min-h-[40px] px-3 ds-small"
+                style={{ color: 'var(--accent)' }}
               >
                 #1 vs #4
               </button>
@@ -340,7 +376,8 @@ export function FixturesDrawPanel({
                   setKoTeamA(pointsTable[1].team.id)
                   setKoTeamB(pointsTable[2].team.id)
                 }}
-                className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-300"
+                className="ds-btn ds-btn-secondary min-h-[40px] px-3 ds-small"
+                style={{ color: 'var(--accent)' }}
               >
                 #2 vs #3
               </button>
@@ -352,7 +389,7 @@ export function FixturesDrawPanel({
           <select
             value={koStage}
             onChange={(e) => setKoStage(e.target.value as FixtureStage)}
-            className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="ds-input"
           >
             <option value="semi_final">Semi-Final</option>
             <option value="final">Final</option>
@@ -363,7 +400,7 @@ export function FixturesDrawPanel({
           <select
             value={koTeamA}
             onChange={(e) => setKoTeamA(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="ds-input"
           >
             <option value="">Select Team A...</option>
             {realTeams.map((t) => (
@@ -376,7 +413,7 @@ export function FixturesDrawPanel({
           <select
             value={koTeamB}
             onChange={(e) => setKoTeamB(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="ds-input"
           >
             <option value="">Select Team B...</option>
             {realTeams.map((t) => (
@@ -393,27 +430,27 @@ export function FixturesDrawPanel({
             value={koDate}
             onChange={(e) => setKoDate(e.target.value)}
             placeholder="Date"
-            className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="ds-input"
           />
           <input
             type="text"
             value={koTime}
             onChange={(e) => setKoTime(e.target.value)}
             placeholder="Time"
-            className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="ds-input"
           />
           <input
             type="text"
             value={koVenue}
             onChange={(e) => setKoVenue(e.target.value)}
             placeholder="Venue"
-            className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="ds-input"
           />
           <button
             type="button"
             disabled={addingKo}
             onClick={handleAddKnockout}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+            className="ds-btn ds-btn-primary uppercase"
           >
             <Plus className="h-4 w-4" />
             <span>Add Knockout</span>
@@ -422,34 +459,34 @@ export function FixturesDrawPanel({
       </section>
 
       {/* Saved Fixtures List (Editable Date/Time/Venue) */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-6 space-y-3">
-        <h3 className="font-display text-xl font-extrabold uppercase text-white">
+      <section className="ds-card p-4 sm:p-6 space-y-3">
+        <h3 className="ds-section-title text-[var(--text)]">
           Saved Fixtures ({fixtures.length})
         </h3>
         {fixtures.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">
+          <p className="py-6 text-center ds-small text-[var(--text-muted)]">
             No fixtures saved yet. Roll the dice above to generate matches.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5 tabular-nums">
             {fixtures.map((f) => {
               const tA = teamMap.get(f.team_a_id)
               const tB = teamMap.get(f.team_b_id)
               const isEditing = editingFixtureId === f.id
               return (
-                <div
-                  key={f.id}
-                  className="rounded-2xl border border-slate-800 bg-[#080E1B] p-3.5 space-y-2"
-                >
+                <div key={f.id} className="ds-card-raised p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase text-amber-300 mr-2">
+                      <span
+                        className="text-xs font-bold uppercase mr-2"
+                        style={{ color: 'var(--accent)' }}
+                      >
                         #{f.match_no} • {f.stage.replace('_', ' ')} {f.is_demo ? '• DEMO' : ''}
                       </span>
-                      <p className="font-bold text-sm text-white">
-                        {tA?.name} <span className="text-slate-500">vs</span> {tB?.name}
+                      <p className="font-semibold text-base text-[var(--text)]">
+                        {tA?.name} <span className="text-[var(--text-muted)]">vs</span> {tB?.name}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="ds-small text-[var(--text-muted)]">
                         {f.match_date || 'Date TBA'} {f.match_time} • {f.venue} •{' '}
                         <strong className="uppercase">{f.status}</strong>
                       </p>
@@ -468,7 +505,8 @@ export function FixturesDrawPanel({
                             setEditVenue(f.venue)
                           }
                         }}
-                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-amber-300"
+                        className="ds-btn ds-btn-secondary min-h-[44px] px-3 ds-small"
+                        style={{ color: 'var(--accent)' }}
                       >
                         {isEditing ? 'Cancel' : 'Edit Slot'}
                       </button>
@@ -479,7 +517,8 @@ export function FixturesDrawPanel({
                             await adminDeleteFixture(f.id)
                             await onRefresh()
                           }}
-                          className="rounded-lg border border-rose-500/35 bg-rose-500/15 p-1.5 text-rose-300"
+                          className="ds-btn ds-btn-secondary min-h-[44px] min-w-[44px] px-0"
+                          style={{ color: 'var(--live)' }}
                           aria-label="Delete fixture"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -489,32 +528,32 @@ export function FixturesDrawPanel({
                   </div>
 
                   {isEditing && (
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-[var(--border)]">
                       <input
                         type="text"
                         value={editDate}
                         onChange={(e) => setEditDate(e.target.value)}
                         placeholder="Date"
-                        className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-white"
+                        className="ds-input"
                       />
                       <input
                         type="text"
                         value={editTime}
                         onChange={(e) => setEditTime(e.target.value)}
                         placeholder="Time"
-                        className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-white"
+                        className="ds-input"
                       />
                       <input
                         type="text"
                         value={editVenue}
                         onChange={(e) => setEditVenue(e.target.value)}
                         placeholder="Venue"
-                        className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-white"
+                        className="ds-input"
                       />
                       <button
                         type="button"
                         onClick={() => handleSaveFixtureMeta(f.id)}
-                        className="min-h-[40px] rounded-xl bg-amber-400 text-xs font-extrabold uppercase text-slate-950"
+                        className="ds-btn ds-btn-primary uppercase"
                       >
                         Save Details
                       </button>

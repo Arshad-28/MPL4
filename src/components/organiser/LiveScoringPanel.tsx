@@ -7,6 +7,7 @@ import {
   CloudOff,
   Edit3,
   Gavel,
+  Image as ImageIcon,
   Loader2,
   Play,
   Trophy,
@@ -33,6 +34,7 @@ import {
   formatRunRate,
   getDefaultMaxOversPerBowler,
 } from '../../lib/cricketEngine'
+import { AutoBannerModal } from '../tournament/AutoBannerModal'
 import { BallChip } from '../tournament/LiveEventOverlay'
 import {
   type ExtrasType,
@@ -176,6 +178,7 @@ export function LiveScoringPanel({
   const [confirmAction, setConfirmAction] = useState<
     'swap' | 'undo' | 'start_next_innings' | 'finalize_match' | 'no_result' | null
   >(null)
+  const [bannerOpen, setBannerOpen] = useState(false)
 
   // Match Setup State
   const [setupOvers, setSetupOvers] = useState(String(snapshot.settings.overs_per_innings || 8))
@@ -625,13 +628,13 @@ export function LiveScoringPanel({
 
   return (
     <div className="space-y-4">
-      {/* Match Selector & Connection Status */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0B1324] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Match Selector & Sync Toast */}
+      <div className="ds-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <select
           value={selectedFixtureId}
           onChange={(e) => setSelectedFixtureId(e.target.value)}
           aria-label="Select match to score"
-          className="flex-1 min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm font-bold text-white"
+          className="ds-input flex-1 font-semibold"
         >
           {snapshot.fixtures.length === 0 ? (
             <option value="">No fixtures available — Draw Fixtures first</option>
@@ -651,12 +654,26 @@ export function LiveScoringPanel({
 
         <div className="flex items-center gap-2 shrink-0">
           {syncState === 'saved' ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold"
+              style={{
+                borderColor: 'var(--primary)',
+                backgroundColor: 'var(--primary-soft)',
+                color: 'var(--primary)',
+              }}
+            >
               <Cloud className="h-3.5 w-3.5" />
               <span>Saved</span>
             </span>
           ) : syncState === 'saving' ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[11px] font-bold text-amber-300">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold"
+              style={{
+                borderColor: 'var(--warning)',
+                backgroundColor: 'var(--warning-soft)',
+                color: 'var(--warning)',
+              }}
+            >
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               <span>Saving...</span>
             </span>
@@ -664,19 +681,31 @@ export function LiveScoringPanel({
             <button
               type="button"
               onClick={flushQueue}
-              className="inline-flex items-center gap-1 rounded-full border border-rose-400/50 bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
+              style={{
+                borderColor: 'var(--live)',
+                backgroundColor: 'var(--live-soft)',
+                color: 'var(--live)',
+              }}
             >
               <CloudOff className="h-3.5 w-3.5" />
-              <span>Not saved yet, retrying ({queue.length})</span>
+              <span>Not saved, retrying ({queue.length})</span>
             </button>
           )}
         </div>
       </div>
 
       {activeLockWarning && (
-        <div className="rounded-2xl border border-amber-400/60 bg-amber-500/15 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+        <div
+          className="ds-card p-3.5 flex flex-wrap items-center justify-between gap-2 ds-small"
+          style={{
+            borderColor: 'var(--warning)',
+            backgroundColor: 'var(--warning-soft)',
+            color: 'var(--warning)',
+          }}
+        >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+            <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{activeLockWarning}</span>
           </div>
           {match && (
@@ -686,7 +715,8 @@ export function LiveScoringPanel({
                 await adminAcquireScorerLock(match.id, scorerSessionId, true)
                 setLockWarning(null)
               }}
-              className="rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-extrabold uppercase text-slate-950"
+              className="ds-btn min-h-[40px] px-3 text-xs uppercase"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
             >
               Take Over Scoring
             </button>
@@ -695,30 +725,37 @@ export function LiveScoringPanel({
       )}
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
-          <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+        <div
+          className="ds-card px-4 py-3 flex items-start gap-2 ds-small"
+          style={{
+            borderColor: 'var(--live)',
+            backgroundColor: 'var(--live-soft)',
+            color: 'var(--live)',
+          }}
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {!fixture ? (
-        <div className="rounded-3xl border border-dashed border-slate-700 bg-[#0B1324] py-14 text-center px-4 text-sm text-slate-400">
+        <div className="ds-card border-dashed py-14 text-center px-4 text-base text-[var(--text-muted)]">
           Draw fixtures first (or load Demo Tournament in Settings) to start live scoring.
         </div>
       ) : !match ? (
         /* MATCH SETUP SCREEN (Toss, Rules, Playing XI, Openers) */
-        <section className="rounded-3xl border border-amber-400/35 bg-[#0B1324] p-4 sm:p-6 space-y-5">
-          <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
-            <Gavel className="h-5 w-5 text-amber-400" />
+        <section className="ds-card p-4 sm:p-6 space-y-5">
+          <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
+            <Gavel className="h-5 w-5" style={{ color: 'var(--accent)' }} />
             <span>
               Match #{fixture.match_no} Setup: {teamMap.get(fixture.team_a_id)?.short_code} vs{' '}
               {teamMap.get(fixture.team_b_id)?.short_code}
             </span>
           </h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 Overs / Innings
               </label>
               <input
@@ -727,13 +764,15 @@ export function LiveScoringPanel({
                 value={setupOvers}
                 onChange={(e) => {
                   setSetupOvers(e.target.value)
-                  setSetupMaxBowlerOvers(String(getDefaultMaxOversPerBowler(Number(e.target.value) || 8)))
+                  setSetupMaxBowlerOvers(
+                    String(getDefaultMaxOversPerBowler(Number(e.target.value) || 8))
+                  )
                 }}
-                className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 Max Ov / Bowler
               </label>
               <input
@@ -741,11 +780,11 @@ export function LiveScoringPanel({
                 min={1}
                 value={setupMaxBowlerOvers}
                 onChange={(e) => setSetupMaxBowlerOvers(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 Wide Runs
               </label>
               <input
@@ -753,11 +792,11 @@ export function LiveScoringPanel({
                 min={0}
                 value={setupWideRuns}
                 onChange={(e) => setSetupWideRuns(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 No-Ball Runs
               </label>
               <input
@@ -765,15 +804,16 @@ export function LiveScoringPanel({
                 min={0}
                 value={setupNoballRuns}
                 onChange={(e) => setSetupNoballRuns(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-200 pt-4">
+            <label className="flex items-center gap-2 ds-small font-semibold text-[var(--text)] pt-5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={setupFreeHit}
                 onChange={(e) => setSetupFreeHit(e.target.checked)}
-                className="h-4 w-4 accent-amber-400"
+                className="h-5 w-5"
+                style={{ accentColor: 'var(--primary)' }}
               />
               <span>Free Hit</span>
             </label>
@@ -781,26 +821,26 @@ export function LiveScoringPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 Toss Winner
               </label>
               <select
                 value={effTossWinnerId}
                 onChange={(e) => setTossWinnerId(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input"
               >
                 <option value={fixture.team_a_id}>{teamMap.get(fixture.team_a_id)?.name}</option>
                 <option value={fixture.team_b_id}>{teamMap.get(fixture.team_b_id)?.name}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 Elected To
               </label>
               <select
                 value={tossDecision}
                 onChange={(e) => setTossDecision(e.target.value as 'bat' | 'bowl')}
-                className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input"
               >
                 <option value="bat">Bat First</option>
                 <option value="bowl">Bowl First</option>
@@ -824,24 +864,21 @@ export function LiveScoringPanel({
                 setSelected: setTeamBXi,
               },
             ].map(({ team, roster, selected, setSelected }, idx) => (
-              <div
-                key={team?.id ?? idx}
-                className="rounded-2xl border border-slate-800 bg-[#080E1B] p-3.5 space-y-2"
-              >
+              <div key={team?.id ?? idx} className="ds-card-raised p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-sm text-amber-300">
+                  <p className="ds-small font-bold" style={{ color: 'var(--accent)' }}>
                     {team?.name} Playing XI ({selected.length})
                   </p>
                   <button
                     type="button"
                     onClick={() => setSelected(roster.slice(0, 11).map((p) => p.id))}
-                    className="text-[11px] font-bold text-slate-400 hover:text-white"
+                    className="ds-small font-semibold text-[var(--text-muted)] hover:text-[var(--text)]"
                   >
                     Select First 11
                   </button>
                 </div>
                 {roster.length === 0 ? (
-                  <p className="text-xs text-rose-300">
+                  <p className="ds-small" style={{ color: 'var(--live)' }}>
                     No players in this team yet. Add players in &ldquo;Teams &amp; Links&rdquo;
                     first.
                   </p>
@@ -852,9 +889,9 @@ export function LiveScoringPanel({
                       return (
                         <label
                           key={p.id}
-                          className="flex items-center justify-between rounded-lg px-2 py-1 text-xs hover:bg-slate-900 cursor-pointer"
+                          className="flex items-center justify-between rounded-lg px-2 py-1.5 ds-small cursor-pointer hover:bg-[var(--surface)]"
                         >
-                          <span className="flex items-center gap-2 text-white">
+                          <span className="flex items-center gap-2 text-[var(--text)]">
                             <input
                               type="checkbox"
                               checked={checked}
@@ -866,11 +903,12 @@ export function LiveScoringPanel({
                                     : [...base, p.id]
                                 })
                               }
-                              className="h-4 w-4 accent-amber-400"
+                              className="h-4 w-4"
+                              style={{ accentColor: 'var(--primary)' }}
                             />
                             {p.name}
                           </span>
-                          <span className="text-slate-400">{p.role}</span>
+                          <span className="text-[var(--text-muted)]">{p.role}</span>
                         </label>
                       )
                     })}
@@ -892,13 +930,13 @@ export function LiveScoringPanel({
             return (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+                  <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                     Striker
                   </label>
                   <select
                     value={effOpenStriker}
                     onChange={(e) => setOpenStriker(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                    className="ds-input"
                   >
                     <option value="">Select Striker...</option>
                     {batPool.map((p) => (
@@ -909,13 +947,13 @@ export function LiveScoringPanel({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+                  <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                     Non-Striker
                   </label>
                   <select
                     value={effOpenNonStriker}
                     onChange={(e) => setOpenNonStriker(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                    className="ds-input"
                   >
                     <option value="">Select Non-Striker...</option>
                     {batPool.map((p) => (
@@ -926,13 +964,13 @@ export function LiveScoringPanel({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+                  <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                     Opening Bowler
                   </label>
                   <select
                     value={effOpenBowler}
                     onChange={(e) => setOpenBowler(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                    className="ds-input"
                   >
                     <option value="">Select Bowler...</option>
                     {bowlPool.map((p) => (
@@ -950,7 +988,7 @@ export function LiveScoringPanel({
             type="button"
             disabled={busy}
             onClick={handleStartMatch}
-            className="inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-8 text-sm font-extrabold uppercase tracking-wider text-slate-950 hover:bg-emerald-300"
+            className="ds-btn ds-btn-primary w-full sm:w-auto uppercase"
           >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />}
             <span>Start Match &amp; Open Live Scoring</span>
@@ -959,32 +997,32 @@ export function LiveScoringPanel({
       ) : activeInnings && inningsSummary ? (
         /* LIVE ONE-HAND MOBILE SCORING PAD */
         <div className="space-y-4">
-          {/* Scoreboard Summary Header */}
-          <section className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#0F1B36] to-[#080D1A] p-4 sm:p-5 space-y-3 shadow-xl">
+          {/* 1. Sticky Score Header + 2. Batsmen/Bowler Row + 3. Last 6 Balls Chips */}
+          <section className="sticky top-[92px] z-20 ds-card p-4 sm:p-5 space-y-3 tabular-nums">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold uppercase text-amber-300">
+                <p className="ds-small font-bold uppercase" style={{ color: 'var(--accent)' }}>
                   {activeInnings.is_super_over
                     ? 'Super Over'
                     : `Innings ${activeInnings.innings_no}`}{' '}
                   • {teamMap.get(activeInnings.batting_team_id)?.name}
                 </p>
                 <div className="flex items-baseline gap-3">
-                  <span className="font-display text-5xl font-extrabold text-white">
+                  <span className="ds-score-hero text-[var(--text)]">
                     {inningsSummary.totalRuns}/{inningsSummary.wickets}
                   </span>
-                  <span className="font-display text-xl font-bold text-slate-300">
+                  <span className="font-display text-xl font-bold text-[var(--text-muted)]">
                     ({inningsSummary.oversDisplay} / {activeInnings.max_overs} ov)
                   </span>
                 </div>
               </div>
 
               <div className="text-right space-y-1">
-                <p className="text-xs font-bold text-slate-300">
-                  CRR: <strong className="text-amber-300">{inningsSummary.runRate}</strong>
+                <p className="ds-small font-semibold text-[var(--text-muted)]">
+                  CRR <strong className="text-[var(--text)]">{inningsSummary.runRate}</strong>
                 </p>
                 {activeInnings.target_runs !== null && (
-                  <p className="text-xs font-extrabold text-emerald-300">
+                  <p className="ds-small font-bold" style={{ color: 'var(--primary)' }}>
                     Target {activeInnings.target_runs} • Need{' '}
                     {Math.max(0, activeInnings.target_runs - inningsSummary.totalRuns)} off{' '}
                     {Math.max(0, activeInnings.max_overs * 6 - inningsSummary.legalBalls)}b (RRR{' '}
@@ -996,20 +1034,23 @@ export function LiveScoringPanel({
                   </p>
                 )}
                 {inningsSummary.nextIsFreeHit && (
-                  <span className="inline-block rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-950">
+                  <span
+                    className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
+                  >
                     FREE HIT NEXT BALL
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Crease & Bowler Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
-              <div className="rounded-xl bg-[#070C18] border border-slate-800 p-3 flex items-center justify-between gap-2 text-xs">
+            {/* Crease & Bowler Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2.5 border-t border-[var(--border)]">
+              <div className="ds-card-raised p-3 flex items-center justify-between gap-2 ds-small">
                 <div className="space-y-1 min-w-0">
-                  <p className="font-bold text-white truncate">
+                  <p className="font-semibold text-[var(--text)] truncate">
                     *{playerMap.get(activeInnings.striker_id ?? '')?.name ?? 'Select Striker'} —{' '}
-                    <span className="text-amber-300">
+                    <span style={{ color: 'var(--accent)' }}>
                       {inningsSummary.batting.find((b) => b.playerId === activeInnings.striker_id)
                         ?.runs ?? 0}
                       (
@@ -1018,7 +1059,7 @@ export function LiveScoringPanel({
                       )
                     </span>
                   </p>
-                  <p className="text-slate-300 truncate">
+                  <p className="text-[var(--text-muted)] truncate">
                     {playerMap.get(activeInnings.non_striker_id ?? '')?.name ?? 'Select Non-Striker'}{' '}
                     —{' '}
                     {inningsSummary.batting.find(
@@ -1037,47 +1078,49 @@ export function LiveScoringPanel({
                     setConfirmAction((prev) => (prev === 'swap' ? null : 'swap'))
                   }
                   title="Swap Strike"
-                  className={`inline-flex h-[40px] px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-[11px] font-extrabold ${
+                  aria-label="Swap Strike"
+                  className="ds-btn ds-btn-secondary min-h-[48px] min-w-[48px] px-0 shrink-0"
+                  style={
                     confirmAction === 'swap'
-                      ? 'border-amber-400 bg-amber-400 text-slate-950'
-                      : 'border-slate-700 bg-slate-900 text-amber-300'
-                  }`}
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }
+                      : { color: 'var(--accent)' }
+                  }
                 >
                   <ArrowLeftRight className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="rounded-xl bg-[#070C18] border border-slate-800 p-3 text-xs space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">
+              <div className="ds-card-raised p-3 ds-small space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--text)] truncate">
                     Bowler:{' '}
                     {playerMap.get(activeInnings.current_bowler_id ?? '')?.name ?? 'Pick Bowler'}
                   </span>
                   {activeInnings.current_bowler_id && (
-                    <span className="font-bold text-emerald-300">
+                    <span className="font-bold shrink-0" style={{ color: 'var(--primary)' }}>
                       {formatOvers(
                         inningsSummary.bowlerBallsMap[activeInnings.current_bowler_id] ?? 0
                       )}{' '}
-                      / {match.max_overs_per_bowler} ov max
+                      / {match.max_overs_per_bowler} ov
                     </span>
                   )}
                 </div>
+
+                {/* Last 6 balls chips */}
                 {(() => {
                   const targetOver = inningsSummary.needsNewBowler
                     ? (activeBalls[activeBalls.length - 1]?.over_no ?? 1)
                     : Math.floor(inningsSummary.legalBalls / 6) + 1
-                  const overChips = activeBalls
-                    .filter((b) => b.over_no === targetOver)
-                    .slice(-6)
+                  const overChips = activeBalls.filter((b) => b.over_no === targetOver).slice(-6)
                   return (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 mr-0.5">
+                      <span className="text-[11px] font-bold uppercase text-[var(--text-muted)] mr-0.5">
                         Over {targetOver}:
                       </span>
                       {overChips.length > 0 ? (
                         overChips.map((b) => <BallChip key={b.id} ball={b} size="xs" />)
                       ) : (
-                        <span className="text-[11px] text-slate-500">New over — ready</span>
+                        <span className="text-xs text-[var(--text-muted)]">New over — ready</span>
                       )}
                     </div>
                   )
@@ -1086,8 +1129,14 @@ export function LiveScoringPanel({
             </div>
 
             {confirmAction === 'swap' && (
-              <div className="rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-amber-200">
+              <div
+                className="rounded-[var(--radius-control)] border px-3 py-2 flex flex-wrap items-center justify-between gap-2 ds-small"
+                style={{
+                  borderColor: 'var(--accent)',
+                  backgroundColor: 'var(--accent-soft)',
+                }}
+              >
+                <span className="font-semibold text-[var(--text)]">
                   Swap striker and non-striker at the crease?
                 </span>
                 <div className="flex items-center gap-2">
@@ -1097,14 +1146,15 @@ export function LiveScoringPanel({
                       setConfirmAction(null)
                       await handleSwapStrike()
                     }}
-                    className="min-h-[34px] rounded-lg bg-amber-400 px-3 font-extrabold text-slate-950"
+                    className="ds-btn min-h-[40px] px-3 text-xs uppercase"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
                   >
                     Yes, Swap
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmAction(null)}
-                    className="min-h-[34px] rounded-lg border border-slate-700 px-3 font-bold text-slate-300"
+                    className="ds-btn ds-btn-secondary min-h-[40px] px-3 text-xs"
                   >
                     Cancel
                   </button>
@@ -1115,34 +1165,49 @@ export function LiveScoringPanel({
 
           {/* Match Completed Banner */}
           {match.status === 'completed' ? (
-            <section className="rounded-3xl border border-emerald-400/50 bg-emerald-950/30 p-5 text-center space-y-2">
-              <Trophy className="mx-auto h-9 w-9 text-amber-400" />
-              <h3 className="font-display text-2xl font-extrabold uppercase text-white">
-                {match.result_summary}
-              </h3>
-              <p className="text-xs text-slate-300">
+            <section
+              className="ds-card p-5 text-center space-y-3"
+              style={{ borderColor: 'var(--primary)' }}
+            >
+              <Trophy className="mx-auto h-9 w-9" style={{ color: 'var(--accent)' }} />
+              <h3 className="ds-section-title text-[var(--text)]">{match.result_summary}</h3>
+              <p className="ds-small text-[var(--text-muted)]">
                 You can still correct any past delivery below — Points Table &amp; Stats will update
                 automatically.
               </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setBannerOpen(true)}
+                  className="ds-btn ds-btn-primary uppercase"
+                >
+                  <ImageIcon className="h-4 w-4" />
+                  <span>Generate Banner</span>
+                </button>
+              </div>
             </section>
           ) : inningsSummary.isInningsOver ? (
             /* Innings Over -> Start 2nd Innings / Super Over / Complete Match */
-            <section className="rounded-3xl border border-amber-400/50 bg-[#0B1324] p-5 space-y-4">
-              <h3 className="font-display text-2xl font-extrabold uppercase text-amber-300">
-                Innings {activeInnings.innings_no} Complete ({inningsSummary.endReason?.replace('_', ' ')})
+            <section
+              className="ds-card p-5 space-y-4"
+              style={{ borderColor: 'var(--accent)' }}
+            >
+              <h3 className="ds-section-title" style={{ color: 'var(--accent)' }}>
+                Innings {activeInnings.innings_no} Complete (
+                {inningsSummary.endReason?.replace('_', ' ')})
               </h3>
 
               {activeInnings.innings_no === 1 || activeInnings.innings_no === 3 ? (
                 <div className="space-y-3">
-                  <p className="text-sm font-bold text-white">
+                  <p className="text-base font-semibold text-[var(--text)] tabular-nums">
                     Target for {teamMap.get(activeInnings.bowling_team_id)?.name}:{' '}
-                    <span className="text-amber-300">{inningsSummary.totalRuns + 1}</span>
+                    <span style={{ color: 'var(--accent)' }}>{inningsSummary.totalRuns + 1}</span>
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <select
                       value={inn2Striker}
                       onChange={(e) => setInn2Striker(e.target.value)}
-                      className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                      className="ds-input"
                     >
                       <option value="">Opening Striker...</option>
                       {bowlingSquadPlayers.map((p) => (
@@ -1154,7 +1219,7 @@ export function LiveScoringPanel({
                     <select
                       value={inn2NonStriker}
                       onChange={(e) => setInn2NonStriker(e.target.value)}
-                      className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                      className="ds-input"
                     >
                       <option value="">Non-Striker...</option>
                       {bowlingSquadPlayers.map((p) => (
@@ -1166,7 +1231,7 @@ export function LiveScoringPanel({
                     <select
                       value={inn2Bowler}
                       onChange={(e) => setInn2Bowler(e.target.value)}
-                      className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                      className="ds-input"
                     >
                       <option value="">Opening Bowler...</option>
                       {battingSquadPlayers.map((p) => (
@@ -1177,8 +1242,14 @@ export function LiveScoringPanel({
                     </select>
                   </div>
                   {confirmAction === 'start_next_innings' ? (
-                    <div className="rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-emerald-200">
+                    <div
+                      className="rounded-[var(--radius-control)] border p-3 flex flex-wrap items-center justify-between gap-2"
+                      style={{
+                        borderColor: 'var(--primary)',
+                        backgroundColor: 'var(--primary-soft)',
+                      }}
+                    >
+                      <span className="ds-small font-semibold text-[var(--text)]">
                         Confirm ending Innings {activeInnings.innings_no} and starting Innings{' '}
                         {activeInnings.innings_no + 1}?
                       </span>
@@ -1216,14 +1287,14 @@ export function LiveScoringPanel({
                             setInn2Bowler('')
                             await onRefresh()
                           }}
-                          className="min-h-[40px] rounded-xl bg-emerald-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+                          className="ds-btn ds-btn-primary min-h-[40px] px-4 text-xs uppercase"
                         >
                           Yes, Start Innings {activeInnings.innings_no + 1}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmAction(null)}
-                          className="min-h-[40px] rounded-xl border border-slate-700 px-3 text-xs font-bold text-slate-300"
+                          className="ds-btn ds-btn-secondary min-h-[40px] px-3 text-xs"
                         >
                           Cancel
                         </button>
@@ -1233,13 +1304,18 @@ export function LiveScoringPanel({
                     <button
                       type="button"
                       onClick={() => {
-                        if (!inn2Striker || !inn2NonStriker || inn2Striker === inn2NonStriker || !inn2Bowler) {
+                        if (
+                          !inn2Striker ||
+                          !inn2NonStriker ||
+                          inn2Striker === inn2NonStriker ||
+                          !inn2Bowler
+                        ) {
                           setError('Pick Striker, Non-Striker, and Bowler for next innings.')
                           return
                         }
                         setConfirmAction('start_next_innings')
                       }}
-                      className="min-h-[48px] rounded-xl bg-emerald-400 px-6 text-xs font-extrabold uppercase text-slate-950"
+                      className="ds-btn ds-btn-primary w-full sm:w-auto uppercase"
                     >
                       Start Innings {activeInnings.innings_no + 1}
                     </button>
@@ -1247,14 +1323,14 @@ export function LiveScoringPanel({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-lg font-extrabold text-emerald-300">
+                  <p className="text-lg font-bold" style={{ color: 'var(--primary)' }}>
                     {proposedResult?.summary ?? 'Match Completed'}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <select
                       value={potmId}
                       onChange={(e) => setPotmId(e.target.value)}
-                      className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                      className="ds-input"
                     >
                       <option value="">Player of the Match (Optional)...</option>
                       {[...teamAPlayers, ...teamBPlayers].map((p) => (
@@ -1266,8 +1342,14 @@ export function LiveScoringPanel({
                   </div>
                   <div className="flex flex-wrap gap-2.5">
                     {confirmAction === 'finalize_match' ? (
-                      <div className="w-full rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-emerald-200">
+                      <div
+                        className="w-full rounded-[var(--radius-control)] border p-3 flex flex-wrap items-center justify-between gap-2"
+                        style={{
+                          borderColor: 'var(--primary)',
+                          backgroundColor: 'var(--primary-soft)',
+                        }}
+                      >
+                        <span className="ds-small font-semibold text-[var(--text)]">
                           Finalize result &ldquo;{proposedResult?.summary}&rdquo;?
                         </span>
                         <div className="flex gap-2">
@@ -1285,17 +1367,23 @@ export function LiveScoringPanel({
                                 resultSummary: proposedResult.summary,
                                 playerOfMatchId: potmId || null,
                               })
-                              await adminLogAudit('MATCH_COMPLETE', 'match', match.id, proposedResult, match.is_demo)
+                              await adminLogAudit(
+                                'MATCH_COMPLETE',
+                                'match',
+                                match.id,
+                                proposedResult,
+                                match.is_demo
+                              )
                               await onRefresh()
                             }}
-                            className="min-h-[40px] rounded-xl bg-emerald-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+                            className="ds-btn ds-btn-primary min-h-[40px] px-4 text-xs uppercase"
                           >
                             Yes, Finalize
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmAction(null)}
-                            className="min-h-[40px] rounded-xl border border-slate-700 px-3 text-xs font-bold text-slate-300"
+                            className="ds-btn ds-btn-secondary min-h-[40px] px-3 text-xs"
                           >
                             Cancel
                           </button>
@@ -1305,7 +1393,7 @@ export function LiveScoringPanel({
                       <button
                         type="button"
                         onClick={() => setConfirmAction('finalize_match')}
-                        className="min-h-[46px] rounded-xl bg-emerald-400 px-5 text-xs font-extrabold uppercase text-slate-950"
+                        className="ds-btn ds-btn-primary w-full sm:w-auto uppercase"
                       >
                         Confirm &amp; Finalize Result
                       </button>
@@ -1335,7 +1423,8 @@ export function LiveScoringPanel({
                           })
                           await onRefresh()
                         }}
-                        className="min-h-[46px] rounded-xl bg-amber-400 px-5 text-xs font-extrabold uppercase text-slate-950"
+                        className="ds-btn uppercase"
+                        style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
                       >
                         Start Super Over
                       </button>
@@ -1346,15 +1435,15 @@ export function LiveScoringPanel({
             </section>
           ) : inningsSummary.needsNewBatter ? (
             /* Prompt for Next Batter after Wicket */
-            <section className="rounded-3xl border border-amber-400/60 bg-[#0B1324] p-4 sm:p-5 space-y-3">
-              <p className="font-display text-xl font-extrabold uppercase text-amber-300">
+            <section className="ds-card p-4 sm:p-5 space-y-3" style={{ borderColor: 'var(--accent)' }}>
+              <p className="ds-section-title" style={{ color: 'var(--accent)' }}>
                 Select Next Batter
               </p>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <select
                   value={nextBatterId}
                   onChange={(e) => setNextBatterId(e.target.value)}
-                  className="flex-1 min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white"
+                  className="ds-input flex-1"
                 >
                   <option value="">Choose incoming batter...</option>
                   {availableNextBatters.map((p) => (
@@ -1374,7 +1463,7 @@ export function LiveScoringPanel({
                     setNextBatterId('')
                     await onRefresh()
                   }}
-                  className="min-h-[46px] rounded-xl bg-amber-400 px-6 text-xs font-extrabold uppercase text-slate-950"
+                  className="ds-btn ds-btn-primary uppercase"
                 >
                   Confirm Batter
                 </button>
@@ -1382,11 +1471,14 @@ export function LiveScoringPanel({
             </section>
           ) : inningsSummary.needsNewBowler ? (
             /* Prompt for Next Bowler after Over */
-            <section className="rounded-3xl border border-emerald-400/60 bg-[#0B1324] p-4 sm:p-5 space-y-3">
-              <p className="font-display text-xl font-extrabold uppercase text-emerald-300">
+            <section
+              className="ds-card p-4 sm:p-5 space-y-3"
+              style={{ borderColor: 'var(--primary)' }}
+            >
+              <p className="ds-section-title" style={{ color: 'var(--primary)' }}>
                 Over Complete — Select Next Bowler
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="ds-small text-[var(--text-muted)]">
                 Consecutive overs by the same bowler and exceeding max {match.max_overs_per_bowler}{' '}
                 overs are blocked.
               </p>
@@ -1394,7 +1486,7 @@ export function LiveScoringPanel({
                 <select
                   value={nextBowlerId}
                   onChange={(e) => setNextBowlerId(e.target.value)}
-                  className="flex-1 min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white"
+                  className="ds-input flex-1"
                 >
                   <option value="">Choose next bowler...</option>
                   {bowlingSquadPlayers.map((p) => {
@@ -1420,52 +1512,64 @@ export function LiveScoringPanel({
                     setNextBowlerId('')
                     await onRefresh()
                   }}
-                  className="min-h-[46px] rounded-xl bg-emerald-400 px-6 text-xs font-extrabold uppercase text-slate-950"
+                  className="ds-btn ds-btn-primary uppercase"
                 >
                   Start Over
                 </button>
               </div>
             </section>
           ) : (
-            /* ONE-HAND SCORING BUTTONS */
-            <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 space-y-3">
-              <div className="grid grid-cols-3 gap-2.5">
-                {[0, 1, 2, 3, 4, 6].map((run) => (
-                  <button
-                    key={run}
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      recordDelivery({
-                        runsBat: run,
-                        extrasType: 'none',
-                        extrasRuns: 0,
-                        isWicket: false,
-                        wicketType: null,
-                        outPlayerId: null,
-                        fielderId: null,
-                      })
-                    }
-                    className={`min-h-[58px] rounded-2xl font-display text-3xl font-extrabold active:scale-95 transition ${
-                      run === 4
-                        ? 'bg-emerald-500 text-slate-950'
-                        : run === 6
-                          ? 'bg-amber-400 text-slate-950'
-                          : 'border border-slate-700 bg-slate-950 text-white hover:border-amber-400/50'
-                    }`}
-                  >
-                    {run}
-                  </button>
-                ))}
-              </div>
+            /* ONE-HAND SCORING PAD: 4x2 Run/Extra Grid + 4-Button Action Row */
+            <section className="ds-card p-4 space-y-2.5 tabular-nums">
+              {/* Row 1 & 2: 4 x 2 Grid (0 1 2 3 / 4 6 Wd Nb), min-h-[64px], gap-2 (8px) */}
+              <div className="grid grid-cols-4 gap-2">
+                {[0, 1, 2, 3, 4, 6].map((run) => {
+                  const style =
+                    run === 4
+                      ? {
+                          backgroundColor: 'var(--four-soft)',
+                          borderColor: 'var(--four)',
+                          color: 'var(--four)',
+                        }
+                      : run === 6
+                        ? {
+                            backgroundColor: 'var(--six-soft)',
+                            borderColor: 'var(--six)',
+                            color: 'var(--six)',
+                          }
+                        : {
+                            backgroundColor: 'var(--surface-2)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--text)',
+                          }
+                  return (
+                    <button
+                      key={run}
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        recordDelivery({
+                          runsBat: run,
+                          extrasType: 'none',
+                          extrasRuns: 0,
+                          isWicket: false,
+                          wicketType: null,
+                          outPlayerId: null,
+                          fielderId: null,
+                        })
+                      }
+                      style={style}
+                      className="min-h-[64px] rounded-[var(--radius-control)] border font-display text-3xl font-bold active:scale-[0.97] transition"
+                    >
+                      {run}
+                    </button>
+                  )
+                })}
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {(
                   [
-                    ['wide', 'Wide'],
-                    ['noball', 'No-Ball'],
-                    ['bye', 'Bye'],
-                    ['legbye', 'Leg-Bye'],
+                    ['wide', 'Wd'],
+                    ['noball', 'Nb'],
                   ] as [ExtrasType, string][]
                 ).map(([ex, lbl]) => (
                   <button
@@ -1473,14 +1577,23 @@ export function LiveScoringPanel({
                     type="button"
                     onClick={() => {
                       setExtraSheet(ex)
-                      setExtraAdditionalRuns(ex === 'bye' || ex === 'legbye' ? 1 : 0)
+                      setExtraAdditionalRuns(0)
                       setWicketSheet(false)
                     }}
-                    className="min-h-[48px] rounded-xl border border-amber-400/40 bg-amber-400/10 text-xs font-extrabold uppercase text-amber-300 active:scale-95"
+                    className="min-h-[64px] rounded-[var(--radius-control)] border font-display text-xl font-bold uppercase active:scale-[0.97] transition"
+                    style={{
+                      backgroundColor: 'var(--warning-soft)',
+                      borderColor: 'var(--warning)',
+                      color: 'var(--warning)',
+                    }}
                   >
                     {lbl}
                   </button>
                 ))}
+              </div>
+
+              {/* Second Row: Wicket (red), Bye, Leg-bye, UNDO (outlined) */}
+              <div className="grid grid-cols-4 gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1488,16 +1601,59 @@ export function LiveScoringPanel({
                     setExtraSheet(null)
                     setWOutPlayerId(activeInnings.striker_id ?? '')
                   }}
-                  className="col-span-2 sm:col-span-1 min-h-[48px] rounded-xl bg-rose-600 text-xs font-extrabold uppercase text-white active:scale-95"
+                  className="min-h-[52px] rounded-[var(--radius-control)] font-display text-base font-bold uppercase text-white active:scale-[0.97] transition"
+                  style={{ backgroundColor: 'var(--wicket)' }}
                 >
-                  WICKET
+                  Wicket
+                </button>
+
+                {(
+                  [
+                    ['bye', 'Bye'],
+                    ['legbye', 'Leg-bye'],
+                  ] as [ExtrasType, string][]
+                ).map(([ex, lbl]) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => {
+                      setExtraSheet(ex)
+                      setExtraAdditionalRuns(1)
+                      setWicketSheet(false)
+                    }}
+                    className="min-h-[52px] rounded-[var(--radius-control)] border text-xs sm:text-sm font-semibold active:scale-[0.97] transition"
+                    style={{
+                      backgroundColor: 'var(--surface-2)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  disabled={busy || activeBalls.length === 0}
+                  onClick={() =>
+                    setConfirmAction((prev) => (prev === 'undo' ? null : 'undo'))
+                  }
+                  className="inline-flex min-h-[52px] items-center justify-center gap-1 rounded-[var(--radius-control)] border text-xs sm:text-sm font-bold uppercase disabled:opacity-40 active:scale-[0.97] transition"
+                  style={{
+                    backgroundColor: 'transparent',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <Undo2 className="h-4 w-4 shrink-0" />
+                  <span>Undo</span>
                 </button>
               </div>
 
               {/* Extras Sheet */}
               {extraSheet && (
-                <div className="rounded-2xl border border-amber-400/45 bg-slate-950 p-3.5 space-y-3">
-                  <p className="text-xs font-extrabold uppercase text-amber-300">
+                <div className="ds-card-raised p-4 space-y-3" style={{ borderColor: 'var(--warning)' }}>
+                  <p className="ds-small font-bold uppercase" style={{ color: 'var(--warning)' }}>
                     {extraSheet === 'wide'
                       ? `Wide (+${match.wide_runs} base + runs crossed)`
                       : extraSheet === 'noball'
@@ -1513,11 +1669,20 @@ export function LiveScoringPanel({
                         key={r}
                         type="button"
                         onClick={() => setExtraAdditionalRuns(r)}
-                        className={`h-10 min-w-[44px] rounded-xl px-3 text-sm font-extrabold ${
+                        className="h-12 min-w-[48px] rounded-[var(--radius-control)] border px-3 text-base font-bold"
+                        style={
                           extraAdditionalRuns === r
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'border border-slate-700 bg-slate-900 text-white'
-                        }`}
+                            ? {
+                                backgroundColor: 'var(--accent)',
+                                color: 'var(--on-accent)',
+                                borderColor: 'transparent',
+                              }
+                            : {
+                                backgroundColor: 'var(--surface)',
+                                color: 'var(--text)',
+                                borderColor: 'var(--border)',
+                              }
+                        }
                       >
                         +{r}
                       </button>
@@ -1542,14 +1707,14 @@ export function LiveScoringPanel({
                           fielderId: null,
                         })
                       }
-                      className="min-h-[42px] rounded-xl bg-emerald-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+                      className="ds-btn ds-btn-primary uppercase"
                     >
                       Save {extraSheet}
                     </button>
                     <button
                       type="button"
                       onClick={() => setExtraSheet(null)}
-                      className="min-h-[42px] rounded-xl border border-slate-700 px-4 text-xs font-bold text-slate-300"
+                      className="ds-btn ds-btn-secondary"
                     >
                       Cancel
                     </button>
@@ -1559,13 +1724,15 @@ export function LiveScoringPanel({
 
               {/* Wicket Sheet */}
               {wicketSheet && (
-                <div className="rounded-2xl border border-rose-500/45 bg-slate-950 p-3.5 space-y-3">
-                  <p className="text-xs font-extrabold uppercase text-rose-300">Record Wicket</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="ds-card-raised p-4 space-y-3" style={{ borderColor: 'var(--wicket)' }}>
+                  <p className="ds-small font-bold uppercase" style={{ color: 'var(--wicket)' }}>
+                    Record Wicket
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <select
                       value={wType}
                       onChange={(e) => setWType(e.target.value as WicketType)}
-                      className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+                      className="ds-input"
                     >
                       {WICKET_TYPES.map((wt) => (
                         <option key={wt} value={wt}>
@@ -1576,7 +1743,7 @@ export function LiveScoringPanel({
                     <select
                       value={wOutPlayerId}
                       onChange={(e) => setWOutPlayerId(e.target.value)}
-                      className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+                      className="ds-input"
                     >
                       {activeInnings.striker_id && (
                         <option value={activeInnings.striker_id}>
@@ -1593,7 +1760,7 @@ export function LiveScoringPanel({
                       <select
                         value={wFielderId}
                         onChange={(e) => setWFielderId(e.target.value)}
-                        className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+                        className="ds-input"
                       >
                         <option value="">Fielder (optional)...</option>
                         {bowlingSquadPlayers.map((p) => (
@@ -1605,16 +1772,27 @@ export function LiveScoringPanel({
                     )}
                   </div>
                   {wType === 'run_out' && (
-                    <div className="flex items-center gap-2 text-xs text-slate-300">
+                    <div className="flex items-center gap-2 ds-small text-[var(--text)]">
                       <span>Completed runs:</span>
                       {[0, 1, 2, 3].map((r) => (
                         <button
                           key={r}
                           type="button"
                           onClick={() => setWRunsCompleted(r)}
-                          className={`h-8 w-8 rounded-lg font-bold ${
-                            wRunsCompleted === r ? 'bg-amber-400 text-slate-950' : 'bg-slate-800'
-                          }`}
+                          className="h-10 w-10 rounded-xl border font-bold"
+                          style={
+                            wRunsCompleted === r
+                              ? {
+                                  backgroundColor: 'var(--accent)',
+                                  color: 'var(--on-accent)',
+                                  borderColor: 'transparent',
+                                }
+                              : {
+                                  backgroundColor: 'var(--surface)',
+                                  color: 'var(--text)',
+                                  borderColor: 'var(--border)',
+                                }
+                          }
                         >
                           {r}
                         </button>
@@ -1638,14 +1816,14 @@ export function LiveScoringPanel({
                               : null,
                         })
                       }
-                      className="min-h-[42px] rounded-xl bg-rose-600 px-4 text-xs font-extrabold uppercase text-white"
+                      className="ds-btn ds-btn-danger uppercase"
                     >
                       Confirm Wicket
                     </button>
                     <button
                       type="button"
                       onClick={() => setWicketSheet(false)}
-                      className="min-h-[42px] rounded-xl border border-slate-700 px-4 text-xs font-bold text-slate-300"
+                      className="ds-btn ds-btn-secondary"
                     >
                       Cancel
                     </button>
@@ -1653,35 +1831,38 @@ export function LiveScoringPanel({
                 </div>
               )}
 
-              {/* Undo & Manual No Result */}
-              <div className="space-y-2 pt-2 border-t border-slate-800">
+              {/* Undo Confirmation & Manual No Result */}
+              <div className="space-y-2 pt-2 border-t border-[var(--border)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
-                    disabled={busy || activeBalls.length === 0}
-                    onClick={() =>
-                      setConfirmAction((prev) => (prev === 'undo' ? null : 'undo'))
-                    }
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/10 px-4 text-xs font-extrabold uppercase text-amber-300 disabled:opacity-40"
+                    onClick={() => setBannerOpen(true)}
+                    className="ds-btn ds-btn-secondary min-h-[44px] ds-small"
                   >
-                    <Undo2 className="h-4 w-4" />
-                    <span>Undo Last Ball</span>
+                    <ImageIcon className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                    <span>Live Banner</span>
                   </button>
-
                   <button
                     type="button"
                     onClick={() =>
                       setConfirmAction((prev) => (prev === 'no_result' ? null : 'no_result'))
                     }
-                    className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-[11px] font-bold text-slate-400 hover:text-rose-300"
+                    className="ds-btn ds-btn-ghost min-h-[44px] ds-small"
+                    style={{ color: 'var(--live)' }}
                   >
                     End as No Result
                   </button>
                 </div>
 
                 {confirmAction === 'undo' && activeBalls.length > 0 && (
-                  <div className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-amber-200">
+                  <div
+                    className="rounded-[var(--radius-control)] border p-3 flex flex-wrap items-center justify-between gap-2 ds-small"
+                    style={{
+                      borderColor: 'var(--accent)',
+                      backgroundColor: 'var(--accent-soft)',
+                    }}
+                  >
+                    <span className="font-semibold text-[var(--text)]">
                       Undo last delivery ({activeBalls[activeBalls.length - 1].over_no}.
                       {activeBalls[activeBalls.length - 1].ball_in_over} [
                       {formatBallShortLabel(activeBalls[activeBalls.length - 1])}])?
@@ -1694,14 +1875,15 @@ export function LiveScoringPanel({
                           setConfirmAction(null)
                           await handleUndoLastBall()
                         }}
-                        className="min-h-[36px] rounded-lg bg-amber-400 px-3 font-extrabold text-slate-950"
+                        className="ds-btn min-h-[40px] px-3 text-xs uppercase"
+                        style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
                       >
                         Yes, Undo
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmAction(null)}
-                        className="min-h-[36px] rounded-lg border border-slate-700 px-3 font-bold text-slate-300"
+                        className="ds-btn ds-btn-secondary min-h-[40px] px-3 text-xs"
                       >
                         Cancel
                       </button>
@@ -1710,8 +1892,14 @@ export function LiveScoringPanel({
                 )}
 
                 {confirmAction === 'no_result' && (
-                  <div className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-rose-200">
+                  <div
+                    className="rounded-[var(--radius-control)] border p-3 flex flex-wrap items-center justify-between gap-2 ds-small"
+                    style={{
+                      borderColor: 'var(--live)',
+                      backgroundColor: 'var(--live-soft)',
+                    }}
+                  >
+                    <span className="font-semibold text-[var(--text)]">
                       End this match as No Result (Abandoned)? Both teams get 1 point.
                     </span>
                     <div className="flex gap-2">
@@ -1731,14 +1919,14 @@ export function LiveScoringPanel({
                           })
                           await onRefresh()
                         }}
-                        className="min-h-[36px] rounded-lg bg-rose-600 px-3 font-extrabold text-white"
+                        className="ds-btn ds-btn-danger min-h-[40px] px-3 text-xs uppercase"
                       >
                         Confirm No Result
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmAction(null)}
-                        className="min-h-[36px] rounded-lg border border-slate-700 px-3 font-bold text-slate-300"
+                        className="ds-btn ds-btn-secondary min-h-[40px] px-3 text-xs"
                       >
                         Cancel
                       </button>
@@ -1751,23 +1939,25 @@ export function LiveScoringPanel({
 
           {/* Ball-by-Ball Correction Panel */}
           {activeBalls.length > 0 && (
-            <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 space-y-2.5">
-              <p className="text-xs font-extrabold uppercase text-slate-300 flex items-center gap-1.5">
-                <Wifi className="h-3.5 w-3.5 text-amber-400" />
+            <section className="ds-card p-4 space-y-2.5">
+              <p className="ds-small font-bold uppercase text-[var(--text-muted)] flex items-center gap-1.5">
+                <Wifi className="h-4 w-4" style={{ color: 'var(--accent)' }} />
                 <span>Correct Any Past Ball (Innings {activeInnings.innings_no})</span>
               </p>
-              <div className="max-h-52 overflow-y-auto space-y-1.5">
+              <div className="max-h-56 overflow-y-auto space-y-1.5 tabular-nums">
                 {[...activeBalls].reverse().map((b) => (
                   <div
                     key={b.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#080E1B] px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 ds-card-raised px-3 py-2 ds-small"
                   >
                     <div className="min-w-0">
-                      <span className="font-mono font-bold text-amber-300 mr-2">
+                      <span className="font-mono font-bold mr-2" style={{ color: 'var(--accent)' }}>
                         {b.over_no}.{b.ball_in_over}
                       </span>
-                      <span className="font-bold text-white mr-2">[{formatBallShortLabel(b)}]</span>
-                      <span className="text-slate-400 truncate">{b.commentary}</span>
+                      <span className="font-bold text-[var(--text)] mr-2">
+                        [{formatBallShortLabel(b)}]
+                      </span>
+                      <span className="text-[var(--text-muted)] truncate">{b.commentary}</span>
                     </div>
                     <button
                       type="button"
@@ -1779,9 +1969,10 @@ export function LiveScoringPanel({
                         setEditBallIsWicket(b.is_wicket)
                         setEditBallWicketType(b.wicket_type ?? 'caught')
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-amber-300 shrink-0"
+                      className="ds-btn ds-btn-secondary min-h-[40px] px-3 text-xs shrink-0"
+                      style={{ color: 'var(--accent)' }}
                     >
-                      <Edit3 className="h-3 w-3" />
+                      <Edit3 className="h-3.5 w-3.5" />
                       <span>Edit</span>
                     </button>
                   </div>
@@ -1794,29 +1985,29 @@ export function LiveScoringPanel({
 
       {/* Ball Edit Modal */}
       {editingBall && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-[#0B1324] p-5 space-y-4">
-            <h3 className="font-display text-xl font-extrabold uppercase text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md ds-card p-5 space-y-4">
+            <h3 className="ds-section-title text-[var(--text)]">
               Correct Ball {editingBall.over_no}.{editingBall.ball_in_over}
             </h3>
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-2 gap-3 ds-small tabular-nums">
               <div>
-                <label className="block text-slate-400 mb-1">Runs off Bat</label>
+                <label className="block text-[var(--text-muted)] mb-1">Runs off Bat</label>
                 <input
                   type="number"
                   min={0}
                   max={6}
                   value={editBallRunsBat}
                   onChange={(e) => setEditBallRunsBat(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-white"
+                  className="ds-input"
                 />
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Extras Type</label>
+                <label className="block text-[var(--text-muted)] mb-1">Extras Type</label>
                 <select
                   value={editBallExtrasType}
                   onChange={(e) => setEditBallExtrasType(e.target.value as ExtrasType)}
-                  className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-white"
+                  className="ds-input"
                 >
                   <option value="none">None</option>
                   <option value="wide">Wide</option>
@@ -1826,21 +2017,23 @@ export function LiveScoringPanel({
                 </select>
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Extras Runs</label>
+                <label className="block text-[var(--text-muted)] mb-1">Extras Runs</label>
                 <input
                   type="number"
                   min={0}
                   max={10}
                   value={editBallExtrasRuns}
                   onChange={(e) => setEditBallExtrasRuns(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-white"
+                  className="ds-input"
                 />
               </div>
-              <label className="flex items-center gap-2 text-white pt-5">
+              <label className="flex items-center gap-2 text-[var(--text)] pt-5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editBallIsWicket}
                   onChange={(e) => setEditBallIsWicket(e.target.checked)}
+                  className="h-5 w-5"
+                  style={{ accentColor: 'var(--wicket)' }}
                 />
                 <span>Wicket</span>
               </label>
@@ -1849,7 +2042,7 @@ export function LiveScoringPanel({
               <select
                 value={editBallWicketType}
                 onChange={(e) => setEditBallWicketType(e.target.value as WicketType)}
-                className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-white"
+                className="ds-input"
               >
                 {WICKET_TYPES.map((w) => (
                   <option key={w} value={w}>
@@ -1862,7 +2055,7 @@ export function LiveScoringPanel({
               <button
                 type="button"
                 onClick={() => setEditingBall(null)}
-                className="min-h-[40px] rounded-xl border border-slate-700 px-4 text-xs font-bold text-slate-300"
+                className="ds-btn ds-btn-secondary"
               >
                 Cancel
               </button>
@@ -1880,11 +2073,17 @@ export function LiveScoringPanel({
                     wicket_type: editBallIsWicket ? editBallWicketType : null,
                     out_player_id: editBallIsWicket ? editingBall.batsman_id : null,
                   })
-                  await adminLogAudit('EDIT_BALL', 'ball', editingBall.id, { match_id: match?.id }, match?.is_demo)
+                  await adminLogAudit(
+                    'EDIT_BALL',
+                    'ball',
+                    editingBall.id,
+                    { match_id: match?.id },
+                    match?.is_demo
+                  )
                   setEditingBall(null)
                   await onRefresh()
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-amber-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+                className="ds-btn ds-btn-primary uppercase"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Save Correction</span>
@@ -1892,6 +2091,20 @@ export function LiveScoringPanel({
             </div>
           </div>
         </div>
+      )}
+
+      {bannerOpen && fixture && match && (
+        <AutoBannerModal
+          tournamentName={snapshot.settings.tournament_name || 'MPL SEASON 4 – KODLIPETE'}
+          fixture={fixture}
+          match={match}
+          innings={matchInnings}
+          balls={snapshot.balls}
+          teams={snapshot.teams}
+          players={snapshot.players}
+          initialKind="result"
+          onClose={() => setBannerOpen(false)}
+        />
       )}
     </div>
   )

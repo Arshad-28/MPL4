@@ -1,13 +1,19 @@
 import {
   ArrowLeft,
   Award,
+  Calendar,
   Check,
+  Image as ImageIcon,
+  Info,
+  MapPin,
   Monitor,
   Share2,
   Shield,
+  Trophy,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AutoBannerModal } from '../components/tournament/AutoBannerModal'
 import { LiveBadge } from '../components/tournament/LiveBadge'
 import {
   BallChip,
@@ -15,10 +21,14 @@ import {
   SoundToggle,
 } from '../components/tournament/LiveEventOverlay'
 import { PlayerTagBadges } from '../components/tournament/PlayerTagBadge'
+import { EmptyState, SkeletonCard, TeamChip } from '../components/ui/DesignSystem'
 import { useTournamentData } from '../hooks/useTournamentData'
+import { updateDocumentOgMeta } from '../lib/bannerConfig'
+import type { BannerKind } from '../lib/bannerGenerator'
 import { computeInningsSummary } from '../lib/cricketEngine'
+import { getTeamAccentColor } from '../lib/themeColors'
 
-type MatchTab = 'scorecard' | 'overs' | 'xi'
+type MatchTab = 'scorecard' | 'commentary' | 'squads' | 'info'
 
 export function MatchCentrePage() {
   const { fixtureId } = useParams<{ fixtureId: string }>()
@@ -26,6 +36,10 @@ export function MatchCentrePage() {
   const [tab, setTab] = useState<MatchTab>('scorecard')
   const [copied, setCopied] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(false)
+  const [bannerState, setBannerState] = useState<{
+    kind: BannerKind
+    playerId?: string | null
+  } | null>(null)
 
   const fixture = useMemo(
     () => snapshot.fixtures.find((f) => f.id === fixtureId) ?? null,
@@ -54,6 +68,19 @@ export function MatchCentrePage() {
     [snapshot.players]
   )
 
+  useEffect(() => {
+    if (!fixture) return
+    const tA = teamMap.get(fixture.team_a_id)?.name ?? 'Team A'
+    const tB = teamMap.get(fixture.team_b_id)?.name ?? 'Team B'
+    updateDocumentOgMeta({
+      title: `Match #${fixture.match_no}: ${tA} vs ${tB} | MPL SEASON 4`,
+      description:
+        match?.result_summary ||
+        `Follow live scores, full scorecard, and ball-by-ball updates for ${tA} vs ${tB}.`,
+      url: typeof window !== 'undefined' ? window.location.href : undefined,
+    })
+  }, [fixture, match, teamMap])
+
   async function handleShare() {
     const url = window.location.href
     try {
@@ -71,22 +98,25 @@ export function MatchCentrePage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <div className="h-60 rounded-3xl bg-[#0B1324] animate-pulse border border-slate-800" />
+      <div className="mx-auto max-w-5xl px-4 py-6 space-y-4">
+        <SkeletonCard className="h-44" />
+        <SkeletonCard className="h-64" />
       </div>
     )
   }
 
   if (!fixture) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12 text-center space-y-4">
-        <p className="text-lg font-bold text-slate-300">Match not found.</p>
-        <Link
-          to="/matches"
-          className="inline-block rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-extrabold uppercase text-slate-950"
-        >
-          Back to Matches
-        </Link>
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <EmptyState
+          icon={Trophy}
+          title="Match not found"
+          action={
+            <Link to="/matches" className="ds-btn ds-btn-primary">
+              Back to Matches
+            </Link>
+          }
+        />
       </div>
     )
   }
@@ -101,9 +131,13 @@ export function MatchCentrePage() {
   const activeLiveBalls = activeLiveInn
     ? snapshot.balls.filter((b) => b.innings_id === activeLiveInn.id)
     : []
+  const activeSummary =
+    match && activeLiveInn
+      ? computeInningsSummary(activeLiveInn, activeLiveBalls, snapshot.players, match)
+      : null
 
   return (
-    <div className="mx-auto max-w-5xl px-3.5 py-5 sm:px-6 space-y-5">
+    <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6 space-y-4">
       <LiveEventOverlay
         match={match}
         innings={activeLiveInn}
@@ -113,11 +147,9 @@ export function MatchCentrePage() {
         soundEnabled={soundEnabled}
       />
 
+      {/* Top Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to="/matches"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-200 hover:border-amber-400/50"
-        >
+        <Link to="/matches" className="ds-btn ds-btn-secondary min-h-[48px]">
           <ArrowLeft className="h-4 w-4" />
           <span>Matches</span>
         </Link>
@@ -125,57 +157,100 @@ export function MatchCentrePage() {
         <div className="flex flex-wrap items-center gap-2">
           <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
           <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} compact />
-          <Link
-            to={`/matches/${fixture.id}/projector`}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-200 hover:border-amber-400/50"
-          >
-            <Monitor className="h-3.5 w-3.5 text-amber-400" />
-            <span>Big Screen</span>
+          <Link to={`/matches/${fixture.id}/projector`} className="ds-btn ds-btn-secondary">
+            <Monitor className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <span className="hidden sm:inline">Big Screen</span>
           </Link>
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-extrabold uppercase text-slate-950"
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+          {match && (fixture.status === 'completed' || fixture.status === 'live') && (
+            <button
+              type="button"
+              onClick={() => setBannerState({ kind: 'result' })}
+              className="ds-btn ds-btn-secondary"
+            >
+              <ImageIcon className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+              <span>Share Banner</span>
+            </button>
+          )}
+          <button type="button" onClick={handleShare} className="ds-btn ds-btn-primary">
+            {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
             <span>{copied ? 'Copied' : 'Share'}</span>
           </button>
         </div>
       </div>
 
-      {/* Match Banner */}
-      <section className="rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#0F1B36] via-[#0B1324] to-[#080D1A] p-5 space-y-3 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase text-slate-400">
+      {/* Sticky Score Header */}
+      <section className="sticky top-[64px] z-20 ds-card p-4 sm:p-5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 ds-small font-semibold uppercase text-[var(--text-muted)]">
           <span>
-            Match #{fixture.match_no} • {fixture.stage.replace('_', ' ')} • {fixture.venue}
+            Match #{fixture.match_no} • {fixture.stage.replace('_', ' ')}
           </span>
-          <span>
-            {fixture.match_date} {fixture.match_time}
+          <span
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase"
+            style={
+              fixture.status === 'live'
+                ? { backgroundColor: 'var(--live)', color: '#FFFFFF' }
+                : fixture.status === 'completed'
+                  ? { backgroundColor: 'var(--primary-soft)', color: 'var(--primary)' }
+                  : { backgroundColor: 'var(--surface-2)', color: 'var(--text-muted)' }
+            }
+          >
+            {fixture.status === 'live'
+              ? 'LIVE'
+              : fixture.status === 'scheduled'
+                ? 'UPCOMING'
+                : fixture.status.replace('_', ' ')}
           </span>
         </div>
 
-        <h1 className="font-display text-2xl sm:text-4xl font-extrabold uppercase text-white">
-          <span style={{ color: teamA?.color }}>{teamA?.name ?? 'Team A'}</span>{' '}
-          <span className="text-slate-500 text-xl">vs</span>{' '}
-          <span style={{ color: teamB?.color }}>{teamB?.name ?? 'Team B'}</span>
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <TeamChip
+              code={teamA?.short_code}
+              name={teamA?.name}
+              color={teamA?.color}
+              slotNumber={teamA?.slot_number}
+              solid
+            />
+            <span className="font-display text-xl sm:text-2xl font-bold uppercase text-[var(--text)]">
+              {teamA?.name ?? 'Team A'}
+            </span>
+            <span className="ds-small font-bold text-[var(--text-muted)]">vs</span>
+            <TeamChip
+              code={teamB?.short_code}
+              name={teamB?.name}
+              color={teamB?.color}
+              slotNumber={teamB?.slot_number}
+              solid
+            />
+            <span className="font-display text-xl sm:text-2xl font-bold uppercase text-[var(--text)]">
+              {teamB?.name ?? 'Team B'}
+            </span>
+          </div>
 
-        {match?.toss_winner_team_id && (
-          <p className="text-xs text-slate-300">
-            Toss:{' '}
-            <strong className="text-amber-300">
-              {teamMap.get(match.toss_winner_team_id)?.name}
-            </strong>{' '}
-            elected to <strong>{match.toss_decision}</strong> first ({match.overs_per_innings}{' '}
-            overs/innings)
-          </p>
-        )}
+          {activeSummary && activeLiveInn && (
+            <div className="flex items-baseline gap-2 tabular-nums">
+              <span className="font-display text-3xl sm:text-4xl font-bold text-[var(--text)]">
+                {activeSummary.totalRuns}/{activeSummary.wickets}
+              </span>
+              <span className="ds-small font-semibold text-[var(--text-muted)]">
+                ({activeSummary.oversDisplay} ov)
+              </span>
+            </div>
+          )}
+        </div>
 
         {match?.result_summary && (
-          <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-extrabold text-emerald-300">{match.result_summary}</span>
+          <div
+            className="rounded-[var(--radius-control)] border px-3 py-2 flex flex-wrap items-center justify-between gap-2 ds-small font-semibold"
+            style={{
+              borderColor: 'var(--primary)',
+              backgroundColor: 'var(--primary-soft)',
+              color: 'var(--primary)',
+            }}
+          >
+            <span>{match.result_summary}</span>
             {match.player_of_match_id && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+              <span className="inline-flex items-center gap-1" style={{ color: 'var(--accent)' }}>
                 <Award className="h-4 w-4" />
                 POTM: {playerMap.get(match.player_of_match_id)?.name}
               </span>
@@ -184,98 +259,172 @@ export function MatchCentrePage() {
         )}
       </section>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 sm:inline-flex rounded-2xl border border-slate-800 bg-[#0B1324] p-1.5">
+      {/* Tabs: Scorecard | Commentary | Squads | Info */}
+      <div className="ds-segmented grid grid-cols-4 gap-1 sm:inline-grid">
         {(
           [
             ['scorecard', 'Scorecard'],
-            ['overs', 'Overs & Balls'],
-            ['xi', 'Playing XIs'],
+            ['commentary', 'Commentary'],
+            ['squads', 'Squads'],
+            ['info', 'Info'],
           ] as [MatchTab, string][]
         ).map(([k, label]) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
-            className={`min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold uppercase transition ${
-              tab === k ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white'
-            }`}
+            className="min-h-[48px] rounded-[var(--radius-control)] px-1 sm:px-4 text-[11px] sm:text-sm font-semibold uppercase tracking-normal sm:tracking-wide whitespace-nowrap transition-colors"
+            style={
+              tab === k
+                ? { backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }
+                : { color: 'var(--text-muted)' }
+            }
           >
             {label}
           </button>
         ))}
       </div>
 
-      {!match || matchInnings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-700 bg-[#0B1324] p-10 text-center text-sm text-slate-400">
-          Match play has not started yet. Check back once the toss is completed.
-        </div>
+      {tab === 'info' ? (
+        <section className="ds-card p-5 space-y-3">
+          <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
+            <Info className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <span>Match Info</span>
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
+            <div className="ds-card-raised p-3.5 space-y-1">
+              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">Schedule</p>
+              <p className="font-semibold text-[var(--text)] flex items-center gap-1.5">
+                <Calendar className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                <span>
+                  {fixture.match_date || 'Date TBA'} {fixture.match_time || ''}
+                </span>
+              </p>
+            </div>
+            <div className="ds-card-raised p-3.5 space-y-1">
+              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">Venue</p>
+              <p className="font-semibold text-[var(--text)] flex items-center gap-1.5">
+                <MapPin className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                <span>{fixture.venue || 'Kodlipete Ground'}</span>
+              </p>
+            </div>
+            <div className="ds-card-raised p-3.5 space-y-1">
+              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">Toss</p>
+              <p className="font-semibold text-[var(--text)]">
+                {match?.toss_winner_team_id
+                  ? `${teamMap.get(match.toss_winner_team_id)?.name} elected to ${match.toss_decision} first`
+                  : 'Pending toss'}
+              </p>
+            </div>
+            <div className="ds-card-raised p-3.5 space-y-1">
+              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">
+                Match Format
+              </p>
+              <p className="font-semibold text-[var(--text)] tabular-nums">
+                {match
+                  ? `${match.overs_per_innings} overs/innings • Max ${match.max_overs_per_bowler} ov/bowler`
+                  : `${snapshot.settings.overs_per_innings} overs/innings`}
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : !match || matchInnings.length === 0 ? (
+        <EmptyState
+          icon={Trophy}
+          title="Match Play Has Not Started Yet"
+          description="Check back once the toss is completed and play begins."
+        />
       ) : tab === 'scorecard' ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {matchInnings.map((inn) => {
             const innBalls = snapshot.balls.filter((b) => b.innings_id === inn.id)
             const summary = computeInningsSummary(inn, innBalls, snapshot.players, match)
             const batTeam = teamMap.get(inn.batting_team_id)
+            const accent = getTeamAccentColor(batTeam?.color, batTeam?.slot_number)
 
             return (
               <section
                 key={inn.id}
-                className="rounded-3xl border border-slate-800 bg-[#0B1324] overflow-hidden shadow-xl"
-                style={{ borderTopWidth: '4px', borderTopColor: batTeam?.color ?? '#F5B700' }}
+                className="ds-card overflow-hidden"
+                style={{ borderTopWidth: '4px', borderTopColor: accent }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 bg-slate-950/70 border-b border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 bg-[var(--surface-2)] border-b border-[var(--border)]">
                   <div>
-                    <p className="text-[10px] font-bold uppercase text-amber-300">
+                    <p className="ds-small font-bold uppercase" style={{ color: 'var(--accent)' }}>
                       {inn.is_super_over ? 'Super Over' : `Innings ${inn.innings_no}`}
                     </p>
-                    <h2 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-white">
+                    <h2 className="ds-section-title text-[var(--text)]">
                       {batTeam?.name ?? 'Batting Team'}
                     </h2>
                   </div>
-                  <div className="text-right">
-                    <p className="font-display text-2xl sm:text-3xl font-extrabold text-amber-300">
+                  <div className="text-right tabular-nums">
+                    <p className="font-display text-3xl font-bold text-[var(--text)]">
                       {summary.totalRuns}/{summary.wickets}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="ds-small text-[var(--text-muted)]">
                       ({summary.oversDisplay} ov • RR {summary.runRate})
                     </p>
                   </div>
                 </div>
 
-                {/* Batting Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="bg-slate-950/50 text-[11px] uppercase text-slate-400 border-b border-slate-800">
+                {/* Batting Table (Sticky first column, scroll inside card only) */}
+                <div className="ds-table-wrap">
+                  <table className="w-full text-left ds-small tabular-nums">
+                    <thead className="bg-[var(--surface-2)] text-[11px] font-bold uppercase text-[var(--text-muted)] border-b border-[var(--border)]">
                       <tr>
-                        <th className="px-3.5 py-2.5">Batter</th>
-                        <th className="px-2 py-2.5 text-right">R</th>
-                        <th className="px-2 py-2.5 text-right">B</th>
-                        <th className="px-2 py-2.5 text-right">4s</th>
-                        <th className="px-2 py-2.5 text-right">6s</th>
-                        <th className="px-3.5 py-2.5 text-right">SR</th>
+                        <th className="ds-sticky-col bg-[var(--surface-2)] px-3.5 py-2.5 min-w-[140px]">
+                          Batter
+                        </th>
+                        <th className="px-2.5 py-2.5 text-right">R</th>
+                        <th className="px-2.5 py-2.5 text-right">B</th>
+                        <th className="px-2.5 py-2.5 text-right">4s</th>
+                        <th className="px-2.5 py-2.5 text-right">6s</th>
+                        <th className="px-3 py-2.5 text-right">SR</th>
+                        <th className="px-2 py-2.5 text-right w-10" aria-label="Share batting banner" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70">
+                    <tbody className="divide-y divide-[var(--border)]">
                       {summary.batting.map((b) => (
-                        <tr key={b.playerId} className="hover:bg-slate-900/40">
-                          <td className="px-3.5 py-2.5">
+                        <tr key={b.playerId}>
+                          <td className="ds-sticky-col px-3.5 py-2.5">
                             <Link
                               to={`/players/${b.playerId}`}
-                              className="font-bold text-white hover:text-amber-300"
+                              className="font-semibold text-[var(--text)] hover:text-[var(--primary)]"
                             >
                               {b.name}
                               {b.atCrease && !b.isOut ? ' *' : ''}
                             </Link>
-                            <p className="text-[11px] text-slate-400">{b.dismissalText}</p>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {b.dismissalText}
+                            </p>
                           </td>
-                          <td className="px-2 py-2.5 text-right font-extrabold text-amber-300">
+                          <td className="px-2.5 py-2.5 text-right font-bold text-[var(--text)]">
                             {b.runs}
                           </td>
-                          <td className="px-2 py-2.5 text-right text-slate-300">{b.balls}</td>
-                          <td className="px-2 py-2.5 text-right text-slate-400">{b.fours}</td>
-                          <td className="px-2 py-2.5 text-right text-slate-400">{b.sixes}</td>
-                          <td className="px-3.5 py-2.5 text-right text-slate-300">
+                          <td className="px-2.5 py-2.5 text-right text-[var(--text-muted)]">
+                            {b.balls}
+                          </td>
+                          <td className="px-2.5 py-2.5 text-right text-[var(--text-muted)]">
+                            {b.fours}
+                          </td>
+                          <td className="px-2.5 py-2.5 text-right text-[var(--text-muted)]">
+                            {b.sixes}
+                          </td>
+                          <td className="px-3 py-2.5 text-right text-[var(--text-muted)]">
                             {b.strikeRate.toFixed(1)}
+                          </td>
+                          <td className="px-2 py-1.5 text-right">
+                            <button
+                              type="button"
+                              aria-label={`Share batting banner for ${b.name}`}
+                              title={`Share ${b.name} batting banner`}
+                              onClick={() =>
+                                setBannerState({ kind: 'batting', playerId: b.playerId })
+                              }
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--primary)]"
+                            >
+                              <Share2 className="h-3.5 w-3.5" />
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -284,21 +433,21 @@ export function MatchCentrePage() {
                 </div>
 
                 {/* Extras & Total */}
-                <div className="px-4 py-2.5 border-t border-slate-800 bg-slate-950/40 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <div className="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--surface-2)] flex flex-wrap items-center justify-between gap-2 ds-small text-[var(--text-muted)] tabular-nums">
                   <span>
-                    Extras: <strong className="text-white">{summary.extras.total}</strong> (wd{' '}
-                    {summary.extras.wides}, nb {summary.extras.noballs}, b {summary.extras.byes},
-                    lb {summary.extras.legbyes})
+                    Extras: <strong className="text-[var(--text)]">{summary.extras.total}</strong>{' '}
+                    (wd {summary.extras.wides}, nb {summary.extras.noballs}, b {summary.extras.byes}
+                    , lb {summary.extras.legbyes})
                   </span>
-                  <span className="font-bold text-amber-300">
+                  <span className="font-bold text-[var(--text)]">
                     Total: {summary.totalRuns}/{summary.wickets} ({summary.oversDisplay} ov)
                   </span>
                 </div>
 
                 {/* Fall of Wickets */}
                 {summary.fallOfWickets.length > 0 && (
-                  <div className="px-4 py-2.5 border-t border-slate-800/70 text-xs text-slate-400">
-                    <span className="font-bold text-slate-300 mr-1.5">Fall of Wickets:</span>
+                  <div className="px-4 py-2.5 border-t border-[var(--border)] ds-small text-[var(--text-muted)]">
+                    <span className="font-semibold text-[var(--text)] mr-1.5">Fall of Wickets:</span>
                     {summary.fallOfWickets
                       .map((f) => `${f.score}-${f.wicketNo} (${f.outPlayerName}, ${f.overs})`)
                       .join(', ')}
@@ -306,38 +455,59 @@ export function MatchCentrePage() {
                 )}
 
                 {/* Bowling Table */}
-                <div className="overflow-x-auto border-t border-slate-800">
-                  <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="bg-slate-950/60 text-[11px] uppercase text-slate-400 border-b border-slate-800">
+                <div className="ds-table-wrap border-t border-[var(--border)]">
+                  <table className="w-full text-left ds-small tabular-nums">
+                    <thead className="bg-[var(--surface-2)] text-[11px] font-bold uppercase text-[var(--text-muted)] border-b border-[var(--border)]">
                       <tr>
-                        <th className="px-3.5 py-2.5">Bowler</th>
-                        <th className="px-2 py-2.5 text-right">O</th>
-                        <th className="px-2 py-2.5 text-right">M</th>
-                        <th className="px-2 py-2.5 text-right">R</th>
-                        <th className="px-2 py-2.5 text-right">W</th>
-                        <th className="px-3.5 py-2.5 text-right">Econ</th>
+                        <th className="ds-sticky-col bg-[var(--surface-2)] px-3.5 py-2.5 min-w-[140px]">
+                          Bowler
+                        </th>
+                        <th className="px-2.5 py-2.5 text-right">O</th>
+                        <th className="px-2.5 py-2.5 text-right">M</th>
+                        <th className="px-2.5 py-2.5 text-right">R</th>
+                        <th className="px-2.5 py-2.5 text-right">W</th>
+                        <th className="px-3 py-2.5 text-right">Econ</th>
+                        <th className="px-2 py-2.5 text-right w-10" aria-label="Share bowling banner" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70">
+                    <tbody className="divide-y divide-[var(--border)]">
                       {summary.bowling.map((bw) => (
-                        <tr key={bw.playerId} className="hover:bg-slate-900/40">
-                          <td className="px-3.5 py-2.5 font-bold text-white">
-                            <Link to={`/players/${bw.playerId}`} className="hover:text-amber-300">
+                        <tr key={bw.playerId}>
+                          <td className="ds-sticky-col px-3.5 py-2.5 font-semibold text-[var(--text)]">
+                            <Link to={`/players/${bw.playerId}`} className="hover:text-[var(--primary)]">
                               {bw.name}
                             </Link>
                           </td>
-                          <td className="px-2 py-2.5 text-right text-slate-300">
+                          <td className="px-2.5 py-2.5 text-right text-[var(--text-muted)]">
                             {bw.oversDisplay}
                           </td>
-                          <td className="px-2 py-2.5 text-right text-slate-400">{bw.maidens}</td>
-                          <td className="px-2 py-2.5 text-right text-slate-300">
+                          <td className="px-2.5 py-2.5 text-right text-[var(--text-muted)]">
+                            {bw.maidens}
+                          </td>
+                          <td className="px-2.5 py-2.5 text-right text-[var(--text-muted)]">
                             {bw.runsConceded}
                           </td>
-                          <td className="px-2 py-2.5 text-right font-extrabold text-emerald-300">
+                          <td
+                            className="px-2.5 py-2.5 text-right font-bold"
+                            style={{ color: 'var(--primary)' }}
+                          >
                             {bw.wickets}
                           </td>
-                          <td className="px-3.5 py-2.5 text-right text-slate-300">
+                          <td className="px-3 py-2.5 text-right text-[var(--text-muted)]">
                             {bw.economy.toFixed(2)}
+                          </td>
+                          <td className="px-2 py-1.5 text-right">
+                            <button
+                              type="button"
+                              aria-label={`Share bowling banner for ${bw.name}`}
+                              title={`Share ${bw.name} bowling banner`}
+                              onClick={() =>
+                                setBannerState({ kind: 'bowling', playerId: bw.playerId })
+                              }
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--primary)]"
+                            >
+                              <Share2 className="h-3.5 w-3.5" />
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -348,7 +518,7 @@ export function MatchCentrePage() {
             )
           })}
         </div>
-      ) : tab === 'overs' ? (
+      ) : tab === 'commentary' ? (
         <div className="space-y-4">
           {matchInnings.map((inn) => {
             const innBalls = snapshot.balls.filter((b) => b.innings_id === inn.id)
@@ -356,27 +526,21 @@ export function MatchCentrePage() {
             const batTeam = teamMap.get(inn.batting_team_id)
 
             return (
-              <section
-                key={inn.id}
-                className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 space-y-3"
-              >
-                <h2 className="font-display text-xl font-extrabold uppercase text-amber-300">
+              <section key={inn.id} className="ds-card p-4 space-y-3">
+                <h2 className="ds-section-title" style={{ color: 'var(--accent)' }}>
                   {batTeam?.name} – Over-by-Over
                 </h2>
                 {summary.oversBreakdown.length === 0 ? (
-                  <p className="text-xs text-slate-500">No balls bowled yet.</p>
+                  <p className="ds-small text-[var(--text-muted)]">No balls bowled yet.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {summary.oversBreakdown.map((ov) => (
-                      <div
-                        key={ov.overNo}
-                        className="rounded-2xl border border-slate-800 bg-[#080E1B] p-3 space-y-2"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-white">
+                      <div key={ov.overNo} className="ds-card-raised p-3 space-y-2">
+                        <div className="flex items-center justify-between ds-small tabular-nums">
+                          <span className="font-semibold text-[var(--text)]">
                             Over {ov.overNo + 1} • {ov.bowlerName}
                           </span>
-                          <span className="font-extrabold text-amber-300">
+                          <span className="font-bold" style={{ color: 'var(--accent)' }}>
                             {ov.runsInOver} runs {ov.wicketsInOver > 0 ? `• ${ov.wicketsInOver}W` : ''}
                           </span>
                         </div>
@@ -389,7 +553,7 @@ export function MatchCentrePage() {
                             return (
                               <span
                                 key={b.id}
-                                className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-slate-800 px-1.5 text-xs font-extrabold text-slate-200"
+                                className="inline-flex h-8 min-w-[32px] items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-bold tabular-nums"
                               >
                                 {b.label}
                               </span>
@@ -402,14 +566,20 @@ export function MatchCentrePage() {
                 )}
 
                 {innBalls.length > 0 && (
-                  <div className="pt-3 border-t border-slate-800 space-y-1.5 max-h-72 overflow-y-auto">
-                    <p className="text-xs font-bold uppercase text-slate-400">Ball Commentary</p>
+                  <div className="pt-3 border-t border-[var(--border)] space-y-2 max-h-80 overflow-y-auto">
+                    <p className="ds-small font-bold uppercase text-[var(--text-muted)]">
+                      Ball Commentary
+                    </p>
                     {[...innBalls].reverse().map((b) => (
-                      <p key={b.id} className="text-xs text-slate-300">
-                        <span className="font-mono font-bold text-amber-300 mr-1.5">
+                      <p key={b.id} className="ds-small text-[var(--text)]">
+                        <span
+                          className="font-mono font-bold mr-2 tabular-nums"
+                          style={{ color: 'var(--accent)' }}
+                        >
                           {b.over_no}.{b.ball_in_over}
                         </span>
-                        {b.commentary || `${playerMap.get(b.bowler_id)?.name} to ${playerMap.get(b.batsman_id)?.name}`}
+                        {b.commentary ||
+                          `${playerMap.get(b.bowler_id)?.name} to ${playerMap.get(b.batsman_id)?.name}`}
                       </p>
                     ))}
                   </div>
@@ -426,14 +596,17 @@ export function MatchCentrePage() {
           ].map(({ team, xiIds }, idx) => (
             <section
               key={team?.id ?? idx}
-              className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 space-y-3"
-              style={{ borderTopWidth: '4px', borderTopColor: team?.color ?? '#F5B700' }}
+              className="ds-card p-4 space-y-3"
+              style={{
+                borderTopWidth: '4px',
+                borderTopColor: getTeamAccentColor(team?.color, team?.slot_number),
+              }}
             >
-              <h2 className="font-display text-xl font-extrabold uppercase text-white flex items-center gap-2">
-                <Shield className="h-4 w-4 text-amber-400" />
+              <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
+                <Shield className="h-4 w-4" style={{ color: 'var(--accent)' }} />
                 <span>{team?.name ?? 'Team'} Playing XI</span>
               </h2>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {xiIds.map((pid, i) => {
                   const p = playerMap.get(pid)
                   if (!p) return null
@@ -441,14 +614,14 @@ export function MatchCentrePage() {
                     <Link
                       key={pid}
                       to={`/players/${pid}`}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#080E1B] px-3 py-2 text-xs hover:border-amber-400/40"
+                      className="flex items-center justify-between gap-2 ds-card-raised px-3.5 py-2.5 text-sm hover:border-[var(--primary)]"
                     >
-                      <span className="font-bold text-white truncate">
+                      <span className="font-semibold text-[var(--text)] truncate">
                         {i + 1}. {p.name}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <PlayerTagBadges tags={p.tags} compact />
-                        <span className="text-slate-400">{p.role}</span>
+                        <span className="ds-small text-[var(--text-muted)]">{p.role}</span>
                       </div>
                     </Link>
                   )
@@ -457,6 +630,21 @@ export function MatchCentrePage() {
             </section>
           ))}
         </div>
+      )}
+
+      {bannerState && match && (
+        <AutoBannerModal
+          tournamentName={snapshot.settings.tournament_name || 'MPL SEASON 4 – KODLIPETE'}
+          fixture={fixture}
+          match={match}
+          innings={matchInnings}
+          balls={snapshot.balls}
+          teams={snapshot.teams}
+          players={snapshot.players}
+          initialKind={bannerState.kind}
+          initialPlayerId={bannerState.playerId}
+          onClose={() => setBannerState(null)}
+        />
       )}
     </div>
   )

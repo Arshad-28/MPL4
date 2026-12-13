@@ -3,30 +3,51 @@ import type { PlayerTag } from '../../types/tournament'
 
 const TAG_CONFIG: Record<
   PlayerTag,
-  { label: string; shortLabel: string; className: string; icon: typeof Crown }
+  {
+    label: string
+    shortLabel: string
+    style: { backgroundColor: string; color: string; borderColor: string }
+    icon: typeof Crown
+  }
 > = {
   C: {
     label: 'Captain',
     shortLabel: 'C',
-    className: 'border-amber-400/70 bg-amber-400/20 text-amber-300',
+    style: {
+      backgroundColor: 'var(--accent-soft)',
+      color: 'var(--accent)',
+      borderColor: 'var(--accent)',
+    },
     icon: Shield,
   },
   VC: {
     label: 'Vice-Captain',
     shortLabel: 'VC',
-    className: 'border-sky-400/60 bg-sky-500/20 text-sky-300',
+    style: {
+      backgroundColor: 'var(--accent-soft)',
+      color: 'var(--accent)',
+      borderColor: 'var(--accent)',
+    },
     icon: Star,
   },
   Owner: {
     label: 'Owner',
     shortLabel: 'OWNER',
-    className: 'border-purple-400/60 bg-purple-500/20 text-purple-200',
+    style: {
+      backgroundColor: 'var(--surface-2)',
+      color: 'var(--text)',
+      borderColor: 'var(--border)',
+    },
     icon: Crown,
   },
   WK: {
     label: 'Wicket-Keeper',
     shortLabel: 'WK',
-    className: 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300',
+    style: {
+      backgroundColor: 'var(--primary-soft)',
+      color: 'var(--primary)',
+      borderColor: 'var(--primary)',
+    },
     icon: Hand,
   },
 }
@@ -40,7 +61,7 @@ export function PlayerTagBadges({
 }) {
   if (!tags || tags.length === 0) return null
   return (
-    <div className="inline-flex flex-wrap items-center gap-1">
+    <div className="inline-flex flex-wrap items-center gap-1.5">
       {tags.map((tag) => {
         const cfg = TAG_CONFIG[tag]
         if (!cfg) return null
@@ -49,7 +70,8 @@ export function PlayerTagBadges({
           <span
             key={tag}
             title={cfg.label}
-            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${cfg.className}`}
+            style={cfg.style}
+            className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider"
           >
             <Icon className="h-3 w-3 shrink-0" />
             <span>{compact ? cfg.shortLabel : cfg.label}</span>

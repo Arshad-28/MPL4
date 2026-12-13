@@ -1,13 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState, createContext } from 'react'
 import { fetchPublicTournamentSnapshot } from '../lib/api'
 import {
   calculateLeaderboards,
   calculatePointsTable,
+  type PointsTableRow,
 } from '../lib/cricketEngine'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import type { TournamentSnapshot } from '../types/tournament'
 
 export type LiveConnectionState = 'live' | 'polling' | 'connecting'
+export type LeaderboardsResult = ReturnType<typeof calculateLeaderboards>
+
+export interface TournamentDataValue {
+  snapshot: TournamentSnapshot
+  pointsTable: PointsTableRow[]
+  leaderboards: LeaderboardsResult
+  loading: boolean
+  error: string | null
+  liveState: LiveConnectionState
+  refresh: () => Promise<void>
+}
 
 const EMPTY_SNAPSHOT: TournamentSnapshot = {
   settings: {
@@ -35,7 +47,9 @@ const EMPTY_SNAPSHOT: TournamentSnapshot = {
   balls: [],
 }
 
-export function useTournamentData() {
+export const TournamentDataContext = createContext<TournamentDataValue | null>(null)
+
+export function useStandaloneTournamentData(): TournamentDataValue {
   const [snapshot, setSnapshot] = useState<TournamentSnapshot>(EMPTY_SNAPSHOT)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [error, setError] = useState<string | null>(null)
@@ -85,7 +99,6 @@ export function useTournamentData() {
         }
       })
 
-    // Safety-net polling every 8 seconds for weak mobile connections
     const timer = window.setInterval(() => {
       refresh()
     }, 8000)
@@ -109,4 +122,12 @@ export function useTournamentData() {
     liveState,
     refresh,
   }
+}
+
+export function useTournamentData(): TournamentDataValue {
+  const ctx = useContext(TournamentDataContext)
+  if (!ctx) {
+    throw new Error('useTournamentData must be used inside TournamentDataProvider')
+  }
+  return ctx
 }

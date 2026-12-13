@@ -1,19 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#070C18" />
+    <meta name="theme-color" content="#0B1220" />
     <title>MPL SEASON 4 KODLIPETE – MUSLIM PREMIER LEAGUE</title>
+    <meta
+      name="description"
+      content="Live ball-by-ball scores, full scorecards, points table, squads, and tournament leaderboards for MPL Season 4 Kodlipete."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MPL SEASON 4 KODLIPETE" />
+    <meta property="og:title" content="MPL SEASON 4 KODLIPETE – MUSLIM PREMIER LEAGUE" />
+    <meta
+      property="og:description"
+      content="Live ball-by-ball cricket scores, match scorecards, and tournament standings."
+    />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('mpl4-theme-pref') || 'dark';
+          var resolved =
+            pref === 'system'
+              ? window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+              : pref;
+          if (resolved !== 'light' && resolved !== 'dark') resolved = 'dark';
+          document.documentElement.setAttribute('data-theme', resolved);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'light' ? '#F5F7FB' : '#0B1220');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#060911] text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

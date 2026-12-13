@@ -1,13 +1,119 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   MPL SEASON 4 – CENTRAL DESIGN SYSTEM TOKENS (Dark Default + Light Theme)
+   Edit colors, radii, typography, or spacing once here to theme everything.
+   ============================================================================ */
+
 @layer base {
-  :root {
-    --font-display: 'Barlow Condensed', system-ui, sans-serif;
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Color Tokens – Dark Theme (Default) */
+    --bg: #0B1220;
+    --surface: #111A2E;
+    --surface-2: #18233D;
+    --border: #24304A;
+    --text: #F3F6FC;
+    --text-muted: #9AA7C0;
+
+    --primary: #22C55E;
+    --on-primary: #04210F;
+    --primary-soft: rgba(34, 197, 94, 0.14);
+
+    --accent: #F5B301;
+    --on-accent: #1A1200;
+    --accent-soft: rgba(245, 179, 1, 0.16);
+
+    --live: #EF4444;
+    --wicket: #EF4444;
+    --live-soft: rgba(239, 68, 68, 0.16);
+
+    --four: #3B82F6;
+    --four-soft: rgba(59, 130, 246, 0.16);
+
+    --six: #A855F7;
+    --six-soft: rgba(168, 85, 247, 0.18);
+
+    --success: #22C55E;
+    --warning: #F59E0B;
+    --warning-soft: rgba(245, 158, 11, 0.16);
+    --info: #38BDF8;
+    --info-soft: rgba(56, 189, 248, 0.14);
+
+    /* Team Accent Defaults */
+    --team-1: #E11D48;
+    --team-2: #2563EB;
+    --team-3: #16A34A;
+    --team-4: #F59E0B;
+    --team-5: #7C3AED;
+    --team-6: #0891B2;
+    --team-7: #EA580C;
+    --team-8: #DB2777;
+
+    /* Typography */
+    --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+    /* Spacing Scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+
+    /* Radii */
+    --radius-card: 16px;
+    --radius-control: 12px;
+    --radius-pill: 9999px;
+
+    /* Motion */
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 150ms;
+    --duration-base: 220ms;
+
+    /* Safe Area Insets */
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #F5F7FB;
+    --surface: #FFFFFF;
+    --surface-2: #EEF2F9;
+    --border: #E3E8F2;
+    --text: #0F172A;
+    --text-muted: #5B6784;
+
+    --primary: #0E9F5B;
+    --on-primary: #FFFFFF;
+    --primary-soft: rgba(14, 159, 91, 0.12);
+
+    --accent: #D99A00;
+    --on-accent: #1A1200;
+    --accent-soft: rgba(217, 154, 0, 0.15);
+
+    --live: #DC2626;
+    --wicket: #DC2626;
+    --live-soft: rgba(220, 38, 38, 0.12);
+
+    --four: #2563EB;
+    --four-soft: rgba(37, 99, 235, 0.12);
+
+    --six: #9333EA;
+    --six-soft: rgba(147, 51, 234, 0.12);
+
+    --success: #0E9F5B;
+    --warning: #D97706;
+    --warning-soft: rgba(217, 119, 6, 0.14);
+    --info: #0284C7;
+    --info-soft: rgba(2, 132, 199, 0.12);
   }
 
   *,
@@ -26,13 +132,14 @@
   body {
     font-family: var(--font-sans);
     font-size: 1rem;
-    line-height: 1.55;
-    background-color: #060911;
-    color: #f1f5f9;
+    line-height: 1.5;
+    background-color: var(--bg);
+    color: var(--text);
     max-width: 100%;
     overflow-x: clip;
     overflow-wrap: break-word;
     word-wrap: break-word;
+    transition: background-color var(--duration-base) ease-out, color var(--duration-base) ease-out;
   }
 
   img,
@@ -48,34 +155,211 @@
   textarea {
     font-size: max(16px, 1rem);
   }
+
+  /* Accessible 2px primary focus ring across all interactive elements */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
 }
 
+/* ============================================================================
+   Typography & Numeric Alignment Helpers
+   ============================================================================ */
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: 0.02em;
 }
 
-/* Fluid Mobile-First Typography Helpers */
-.fluid-hero-title {
-  font-size: clamp(2.4rem, 9.5vw, 4.5rem);
-  line-height: 0.96;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.fluid-hero-subtitle {
-  font-size: clamp(1.15rem, 4.6vw, 1.875rem);
-  line-height: 1.2;
+.ds-score-hero {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 11vw, 4rem);
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
-.fluid-page-title {
-  font-size: clamp(1.85rem, 6.5vw, 3rem);
-  line-height: 1.05;
+.ds-page-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 5.5vw, 2.25rem);
+  line-height: 1.08;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
-.fluid-section-title {
-  font-size: clamp(1.5rem, 5vw, 2.25rem);
+.ds-section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, 3.6vw, 1.375rem);
   line-height: 1.15;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
-/* Safe-area utility classes for notched phones & landscape mode */
+.ds-small {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* ============================================================================
+   Standardised Surface, Button, Input, Tab & Skeleton Primitives
+   ============================================================================ */
+.ds-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  transition: border-color var(--duration-fast) ease-out, background-color var(--duration-base) ease-out;
+}
+
+.ds-card-raised {
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text);
+}
+
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: transform var(--duration-fast) ease-out, opacity var(--duration-fast) ease-out,
+    background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out;
+  cursor: pointer;
+}
+
+.ds-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ds-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ds-btn-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border: 1px solid transparent;
+}
+
+.ds-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.ds-btn-secondary {
+  background-color: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.ds-btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.ds-btn-danger {
+  background-color: var(--live);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+}
+
+.ds-btn-ghost {
+  background-color: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.ds-btn-ghost:hover:not(:disabled) {
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+
+.ds-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background-color: var(--surface-2);
+  color: var(--text);
+  font-size: max(16px, 1rem);
+  transition: border-color var(--duration-fast) ease-out;
+}
+
+.ds-input::placeholder {
+  color: var(--text-muted);
+}
+
+.ds-input:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.ds-segmented {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 4px;
+}
+
+.ds-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ds-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: var(--surface);
+}
+
+.ds-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.ds-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  animation: dsShimmer 1.3s ease-in-out infinite;
+}
+
+:root[data-theme="light"] .ds-skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.06), transparent);
+}
+
+@keyframes dsShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Safe-area utility classes */
 .safe-header {
   padding-top: var(--safe-top);
   padding-left: var(--safe-left);
@@ -93,6 +377,7 @@
   padding-right: var(--safe-right);
 }
 
+/* Live event animations (respecting Four/Six/Live color tokens) */
 @keyframes celebrateIn {
   0% {
     opacity: 0;
@@ -105,34 +390,34 @@
 }
 
 .animate-celebrate-in {
-  animation: celebrateIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: celebrateIn 0.25s var(--ease-standard) forwards;
 }
 
 @keyframes boundaryRace {
   0% {
-    transform: translateX(-110%) scale(0.8);
+    transform: translateX(-110%) scale(0.85);
     opacity: 0;
   }
   25% {
     opacity: 1;
   }
   100% {
-    transform: translateX(120%) scale(1.1);
+    transform: translateX(120%) scale(1.08);
     opacity: 0.9;
   }
 }
 
 @keyframes sixLaunch {
   0% {
-    transform: translateY(40px) scale(0.7);
+    transform: translateY(36px) scale(0.75);
     opacity: 0;
   }
-  40% {
-    transform: translateY(-10px) scale(1.15);
+  45% {
+    transform: translateY(-10px) scale(1.12);
     opacity: 1;
   }
   100% {
-    transform: translateY(-28px) scale(1.05);
+    transform: translateY(-24px) scale(1.02);
     opacity: 0.95;
   }
 }
@@ -167,11 +452,11 @@
 }
 
 .animate-boundary-race {
-  animation: boundaryRace 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: boundaryRace 1.4s var(--ease-standard) forwards;
 }
 
 .animate-six-launch {
-  animation: sixLaunch 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: sixLaunch 1.6s var(--ease-standard) forwards;
 }
 
 .animate-wicket-shake {
@@ -182,7 +467,6 @@
   animation: confettiFall 2.2s linear forwards;
 }
 
-/* Respect user reduced-motion preference & save battery on mobile */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -193,23 +477,24 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-celebrate-in {
+  .animate-celebrate-in,
+  .ds-skeleton::after {
     animation: none !important;
   }
 }
 
-/* Custom dark scrollbar */
+/* Tokenized Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #080d1a;
+  background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e2d4f;
+  background: var(--border);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #f5b700;
+  background: var(--primary);
 }

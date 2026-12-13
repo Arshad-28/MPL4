@@ -12,22 +12,32 @@ export function LiveBadge({
   loading?: boolean
   compact?: boolean
 }) {
+  const isLive = liveState === 'live'
+
   return (
     <div className="inline-flex items-center gap-2 shrink-0">
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
-          liveState === 'live'
-            ? 'border border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
-            : 'border border-amber-400/45 bg-amber-500/15 text-amber-300'
-        }`}
+        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
+        style={
+          isLive
+            ? {
+                borderColor: 'var(--primary)',
+                backgroundColor: 'var(--primary-soft)',
+                color: 'var(--primary)',
+              }
+            : {
+                borderColor: 'var(--warning)',
+                backgroundColor: 'var(--warning-soft)',
+                color: 'var(--warning)',
+              }
+        }
       >
         <span
-          className={`h-1.5 w-1.5 rounded-full ${
-            liveState === 'live' ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'
-          }`}
+          className={`h-2 w-2 rounded-full ${isLive ? 'animate-ping' : ''}`}
+          style={{ backgroundColor: isLive ? 'var(--primary)' : 'var(--warning)' }}
         />
-        <Radio className="h-3 w-3" />
-        <span>{liveState === 'live' ? 'LIVE' : 'AUTO SYNC'}</span>
+        <Radio className="h-3.5 w-3.5" />
+        <span>{isLive ? 'LIVE FEED' : 'SYNCING'}</span>
       </span>
 
       {onRefresh && (
@@ -35,9 +45,12 @@ export function LiveBadge({
           type="button"
           onClick={onRefresh}
           aria-label="Refresh tournament data"
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400/50 active:scale-95"
+          className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+          <RefreshCw
+            className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+            style={loading ? { color: 'var(--primary)' } : undefined}
+          />
           {!compact && <span className="hidden sm:inline">Refresh</span>}
         </button>
       )}

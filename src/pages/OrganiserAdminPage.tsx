@@ -4,7 +4,6 @@ import {
   Dices,
   Gavel,
   LayoutDashboard,
-  Loader2,
   LogOut,
   Settings,
   Shield,
@@ -17,6 +16,7 @@ import { LiveScoringPanel } from '../components/organiser/LiveScoringPanel'
 import { OrganiserResultsPanel } from '../components/organiser/OrganiserResultsPanel'
 import { OrganiserTeamsPanel } from '../components/organiser/OrganiserTeamsPanel'
 import { SettingsDemoAuditPanel } from '../components/organiser/SettingsDemoAuditPanel'
+import { SkeletonCard } from '../components/ui/DesignSystem'
 import { useTournamentData } from '../hooks/useTournamentData'
 import { isAuthorizedAdminEmail, signOutAdmin } from '../lib/api'
 import { getPlayerCompleteness } from '../lib/cricketEngine'
@@ -96,9 +96,12 @@ export function OrganiserAdminPage() {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-20 text-center">
-        <Loader2 className="mx-auto h-9 w-9 animate-spin text-amber-400" />
-        <p className="mt-3 text-sm text-slate-300">Verifying organizer session...</p>
+      <div className="mx-auto max-w-5xl px-4 py-8 space-y-4">
+        <SkeletonCard className="h-24" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <SkeletonCard className="h-36" />
+          <SkeletonCard className="h-36" />
+        </div>
       </div>
     )
   }
@@ -107,46 +110,77 @@ export function OrganiserAdminPage() {
     return <AdminLogin onSuccess={() => void refresh()} />
   }
 
-  const NAV_ITEMS: { key: OrganiserTab; label: string; mobileLabel: string; icon: typeof Gavel }[] = [
-    { key: 'home', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard },
-    { key: 'scoring', label: 'Live Scoring', mobileLabel: 'Score', icon: Gavel },
-    { key: 'fixtures', label: 'Fixtures', mobileLabel: 'Fixtures', icon: Dices },
-    { key: 'teams', label: 'Teams & Links', mobileLabel: 'Teams', icon: Users },
-    { key: 'results', label: 'Results & History', mobileLabel: 'Results', icon: CheckCircle2 },
+  const DESKTOP_TABS: { key: OrganiserTab; label: string; icon: typeof Gavel }[] = [
+    { key: 'home', label: 'Dashboard', icon: LayoutDashboard },
+    { key: 'scoring', label: 'Live', icon: Gavel },
+    { key: 'fixtures', label: 'Fixtures', icon: Dices },
+    { key: 'teams', label: 'Teams', icon: Users },
+    { key: 'results', label: 'Results', icon: CheckCircle2 },
+  ]
+
+  const MOBILE_BOTTOM_TABS: { key: OrganiserTab; label: string; icon: typeof Gavel }[] = [
+    { key: 'scoring', label: 'Live', icon: Gavel },
+    { key: 'fixtures', label: 'Fixtures', icon: Dices },
+    { key: 'teams', label: 'Teams', icon: Users },
+    { key: 'results', label: 'Results', icon: CheckCircle2 },
   ]
 
   return (
-    <div className="mx-auto max-w-6xl px-3.5 pt-5 pb-24 md:pb-8 sm:px-6 space-y-5">
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-24 md:pb-8 sm:px-6 space-y-4">
       {/* Top Organiser Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div className="ds-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-            <Shield className="h-3 w-3" />
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{
+              borderColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent)',
+            }}
+          >
+            <Shield className="h-3 w-3 shrink-0" />
             <span className="truncate">{session.user.email}</span>
           </span>
-          <h1 className="mt-1 font-display text-2xl sm:text-4xl font-extrabold uppercase text-white leading-tight">
-            MPL SEASON 4 – ORGANISER
-          </h1>
+          <h1 className="mt-1 ds-page-title text-[var(--text)]">MPL SEASON 4 – ORGANISER</h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab('home')}
+            aria-label="Organiser Dashboard"
+            className="ds-btn ds-btn-secondary min-h-[48px] md:hidden"
+            style={
+              tab === 'home'
+                ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
+                : undefined
+            }
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            <span>Home</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setTab('settings')}
-            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
+            aria-label="Rules and Demo Settings"
+            className="ds-btn ds-btn-secondary min-h-[48px]"
+            style={
               tab === 'settings'
-                ? 'border-amber-400 bg-amber-400 text-slate-950'
-                : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/50'
-            }`}
+                ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
+                : undefined
+            }
           >
             <Settings className="h-4 w-4" />
             <span className="hidden sm:inline">Rules &amp; Demo</span>
           </button>
+
           <button
             type="button"
             onClick={() => void signOutAdmin()}
             aria-label="Sign out"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-rose-300 hover:border-rose-400/50"
+            className="ds-btn ds-btn-secondary min-h-[48px]"
+            style={{ color: 'var(--live)' }}
           >
             <LogOut className="h-4 w-4" />
             <span className="hidden sm:inline">Sign Out</span>
@@ -156,44 +190,60 @@ export function OrganiserAdminPage() {
 
       {/* Desktop Tabs */}
       <div className="hidden md:flex flex-wrap gap-2">
-        {NAV_ITEMS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
-              tab === key
-                ? 'bg-amber-400 text-slate-950 shadow-lg'
-                : 'border border-slate-800 bg-[#0B1324] text-slate-300 hover:border-amber-400/40'
-            }`}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
-          </button>
-        ))}
+        {DESKTOP_TABS.map(({ key, label, icon: Icon }) => {
+          const active = tab === key
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className="ds-btn rounded-full px-5"
+              style={
+                active
+                  ? { backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }
+                  : {
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--text-muted)',
+                      border: '1px solid var(--border)',
+                    }
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{label}</span>
+            </button>
+          )
+        })}
       </div>
 
       {/* Simple 4-Card Dashboard */}
       {tab === 'home' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums">
             <button
               type="button"
               onClick={() => setTab('scoring')}
-              className="rounded-3xl border-2 border-emerald-400/50 bg-gradient-to-br from-emerald-950/50 to-[#0B1324] p-6 text-left shadow-xl transition hover:border-emerald-300 active:scale-[0.99] space-y-2"
+              className="ds-card p-5 text-left space-y-2 hover:border-[var(--primary)]"
+              style={{ borderTopWidth: '4px', borderTopColor: 'var(--primary)' }}
             >
               <div className="flex items-center justify-between">
-                <Gavel className="h-8 w-8 text-emerald-400" />
-                <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 text-[11px] font-extrabold uppercase text-emerald-300">
+                <Gavel className="h-7 w-7" style={{ color: 'var(--primary)' }} />
+                <span
+                  className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase"
+                  style={{
+                    borderColor: 'var(--primary)',
+                    backgroundColor: 'var(--primary-soft)',
+                    color: 'var(--primary)',
+                  }}
+                >
                   {dashboardSummary.liveCount > 0
                     ? `${dashboardSummary.liveCount} Live Now`
                     : 'Ready'}
                 </span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-white">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[var(--text)]">
                 Live match / Start scoring
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300">
+              <p className="ds-small text-[var(--text-muted)]">
                 Record balls one-handed, toss, Playing XI, undo, or fix any earlier delivery.
               </p>
             </button>
@@ -201,18 +251,26 @@ export function OrganiserAdminPage() {
             <button
               type="button"
               onClick={() => setTab('fixtures')}
-              className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#101C38] to-[#0B1324] p-6 text-left shadow-xl transition hover:border-amber-300 active:scale-[0.99] space-y-2"
+              className="ds-card p-5 text-left space-y-2 hover:border-[var(--accent)]"
+              style={{ borderTopWidth: '4px', borderTopColor: 'var(--accent)' }}
             >
               <div className="flex items-center justify-between">
-                <Dices className="h-8 w-8 text-amber-400" />
-                <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-1 text-[11px] font-extrabold uppercase text-amber-300">
+                <Dices className="h-7 w-7" style={{ color: 'var(--accent)' }} />
+                <span
+                  className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase"
+                  style={{
+                    borderColor: 'var(--accent)',
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent)',
+                  }}
+                >
                   {dashboardSummary.totalFixtures} Matches
                 </span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-white">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[var(--text)]">
                 Fixtures
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300">
+              <p className="ds-small text-[var(--text-muted)]">
                 Dice draw schedule, edit match date/time/venue, and add Semi-Finals &amp; Final.
               </p>
             </button>
@@ -220,18 +278,26 @@ export function OrganiserAdminPage() {
             <button
               type="button"
               onClick={() => setTab('teams')}
-              className="rounded-3xl border border-orange-400/45 bg-gradient-to-br from-[#19152B] to-[#0B1324] p-6 text-left shadow-xl transition hover:border-orange-300 active:scale-[0.99] space-y-2"
+              className="ds-card p-5 text-left space-y-2 hover:border-[var(--warning)]"
+              style={{ borderTopWidth: '4px', borderTopColor: 'var(--warning)' }}
             >
               <div className="flex items-center justify-between">
-                <Users className="h-8 w-8 text-orange-400" />
-                <span className="rounded-full bg-orange-500/20 border border-orange-400/40 px-3 py-1 text-[11px] font-extrabold uppercase text-orange-300">
+                <Users className="h-7 w-7" style={{ color: 'var(--warning)' }} />
+                <span
+                  className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase"
+                  style={{
+                    borderColor: 'var(--warning)',
+                    backgroundColor: 'var(--warning-soft)',
+                    color: 'var(--warning)',
+                  }}
+                >
                   {dashboardSummary.completeTeams}/{dashboardSummary.totalTeams} Complete
                 </span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-white">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[var(--text)]">
                 Teams &amp; squad links
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300">
+              <p className="ds-small text-[var(--text-muted)]">
                 Track squad completion, share private manager links on WhatsApp, or edit players.
               </p>
             </button>
@@ -239,18 +305,26 @@ export function OrganiserAdminPage() {
             <button
               type="button"
               onClick={() => setTab('results')}
-              className="rounded-3xl border border-slate-700 bg-gradient-to-br from-[#0F1B36] to-[#0B1324] p-6 text-left shadow-xl transition hover:border-amber-400/45 active:scale-[0.99] space-y-2"
+              className="ds-card p-5 text-left space-y-2 hover:border-[var(--info)]"
+              style={{ borderTopWidth: '4px', borderTopColor: 'var(--info)' }}
             >
               <div className="flex items-center justify-between">
-                <CheckCircle2 className="h-8 w-8 text-sky-400" />
-                <span className="rounded-full bg-sky-500/15 border border-sky-400/40 px-3 py-1 text-[11px] font-extrabold uppercase text-sky-300">
+                <CheckCircle2 className="h-7 w-7" style={{ color: 'var(--info)' }} />
+                <span
+                  className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase"
+                  style={{
+                    borderColor: 'var(--info)',
+                    backgroundColor: 'var(--info-soft)',
+                    color: 'var(--info)',
+                  }}
+                >
                   {dashboardSummary.completedCount} Finished
                 </span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-white">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[var(--text)]">
                 Results &amp; history
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300">
+              <p className="ds-small text-[var(--text-muted)]">
                 Review past match scorecards, winners, and fix any historical ball if needed.
               </p>
             </button>
@@ -259,15 +333,15 @@ export function OrganiserAdminPage() {
           <button
             type="button"
             onClick={() => setTab('settings')}
-            className="w-full rounded-2xl border border-slate-800 bg-[#0B1324] px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-300 hover:border-amber-400/40"
+            className="w-full ds-card px-4 py-3.5 min-h-[48px] flex items-center justify-between text-sm font-semibold text-[var(--text)] hover:border-[var(--primary)]"
           >
             <span className="flex items-center gap-2">
-              <Settings className="h-4 w-4 text-amber-400" />
+              <Settings className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               <span>
                 Tournament Rules, Overs &amp; Demo Mode {hasDemoData ? '(Demo Active)' : ''}
               </span>
             </span>
-            <span className="text-amber-300">Open →</span>
+            <span style={{ color: 'var(--primary)' }}>Open →</span>
           </button>
         </div>
       )}
@@ -312,25 +386,31 @@ export function OrganiserAdminPage() {
         />
       )}
 
-      {/* Mobile Bottom Navigation Bar (One-hand thumb access) */}
+      {/* Mobile Bottom 4-Tab Navigation: Live | Fixtures | Teams | Results */}
       <nav
         aria-label="Organiser mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-[#070C18]/96 backdrop-blur-md px-1.5 pb-[max(0.35rem,var(--safe-bottom))] pt-1 shadow-2xl"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/98 backdrop-blur-md px-2 pb-[max(6px,var(--safe-bottom))] pt-1.5"
       >
-        <div className="grid grid-cols-5 gap-1">
-          {NAV_ITEMS.map(({ key, mobileLabel, icon: Icon }) => {
+        <div className="grid grid-cols-4 gap-1">
+          {MOBILE_BOTTOM_TABS.map(({ key, label, icon: Icon }) => {
             const active = tab === key
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                  active ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-[11px] font-semibold transition-colors"
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--primary-soft)',
+                        color: 'var(--primary)',
+                      }
+                    : { color: 'var(--text-muted)' }
+                }
               >
                 <Icon className="h-5 w-5 shrink-0" />
-                <span>{mobileLabel}</span>
+                <span>{label}</span>
               </button>
             )
           })}

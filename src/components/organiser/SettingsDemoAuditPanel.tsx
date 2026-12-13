@@ -136,33 +136,54 @@ export function SettingsDemoAuditPanel({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs sm:text-sm text-rose-200">
-          <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+        <div
+          className="ds-card px-4 py-3 flex items-start gap-2 ds-small"
+          style={{
+            borderColor: 'var(--live)',
+            backgroundColor: 'var(--live-soft)',
+            color: 'var(--live)',
+          }}
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
       {success && (
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-xs sm:text-sm text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div
+          className="ds-card px-4 py-3 flex items-start gap-2 ds-small"
+          style={{
+            borderColor: 'var(--primary)',
+            backgroundColor: 'var(--primary-soft)',
+            color: 'var(--primary)',
+          }}
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{success}</span>
         </div>
       )}
 
       {/* Demo Mode Box */}
-      <section className="rounded-3xl border border-amber-400/35 bg-[#0B1324] p-4 sm:p-6 space-y-3">
+      <section className="ds-card p-4 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
-              <Database className="h-5 w-5 text-amber-400" />
+            <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
+              <Database className="h-5 w-5" style={{ color: 'var(--accent)' }} />
               <span>Demo Tournament Sandbox</span>
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="ds-small text-[var(--text-muted)]">
               Load realistic demo squads &amp; live matches for testing tonight. Clearing demo data
               never touches your real teams, players, or matches.
             </p>
           </div>
           {hasDemoData && (
-            <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-extrabold uppercase text-amber-300">
+            <span
+              className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase"
+              style={{
+                borderColor: 'var(--accent)',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent)',
+              }}
+            >
               Demo Active
             </span>
           )}
@@ -173,7 +194,7 @@ export function SettingsDemoAuditPanel({
             type="button"
             disabled={demoBusy !== null}
             onClick={handleLoadDemo}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+            className="ds-btn ds-btn-secondary uppercase"
           >
             {demoBusy === 'load' && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>Load Demo Tournament</span>
@@ -183,7 +204,7 @@ export function SettingsDemoAuditPanel({
             type="button"
             disabled={demoBusy !== null}
             onClick={handleClearDemo}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-extrabold uppercase text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
+            className="ds-btn ds-btn-danger uppercase"
           >
             {demoBusy === 'clear' ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -196,22 +217,22 @@ export function SettingsDemoAuditPanel({
       </section>
 
       {/* Tournament Scoring Rules */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-6 space-y-4">
-        <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
-          <Settings className="h-5 w-5 text-amber-400" />
+      <section className="ds-card p-4 sm:p-6 space-y-4">
+        <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
+          <Settings className="h-5 w-5" style={{ color: 'var(--accent)' }} />
           <span>Tournament Rules &amp; Settings</span>
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-3">
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+            <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
               Tournament Title
             </label>
             <input
               type="text"
               value={form.tournament_name}
               onChange={(e) => setForm((f) => ({ ...f, tournament_name: e.target.value }))}
-              className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="ds-input"
             />
           </div>
           {[
@@ -226,7 +247,7 @@ export function SettingsDemoAuditPanel({
             ['Min Overs for Best Econ', 'min_econ_overs'],
           ].map(([label, key]) => (
             <div key={key}>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
+              <label className="block ds-small font-semibold uppercase text-[var(--text-muted)] mb-1">
                 {label}
               </label>
               <input
@@ -234,18 +255,19 @@ export function SettingsDemoAuditPanel({
                 inputMode="numeric"
                 value={form[key as keyof typeof form] as string}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="ds-input tabular-nums"
               />
             </div>
           ))}
         </div>
 
-        <label className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-200 cursor-pointer">
+        <label className="inline-flex items-center gap-2.5 text-base font-medium text-[var(--text)] cursor-pointer">
           <input
             type="checkbox"
             checked={form.free_hit_on_noball}
             onChange={(e) => setForm((f) => ({ ...f, free_hit_on_noball: e.target.checked }))}
-            className="h-5 w-5 accent-amber-400"
+            className="h-5 w-5"
+            style={{ accentColor: 'var(--primary)' }}
           />
           <span>Award Free Hit after every No-Ball</span>
         </label>
@@ -255,7 +277,7 @@ export function SettingsDemoAuditPanel({
             type="button"
             disabled={saving}
             onClick={handleSaveSettings}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-amber-400 px-6 text-xs font-extrabold uppercase text-slate-950"
+            className="ds-btn ds-btn-primary w-full sm:w-auto uppercase"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>Save Rules</span>
@@ -264,35 +286,45 @@ export function SettingsDemoAuditPanel({
       </section>
 
       {/* Organiser Audit Log */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-6 space-y-3">
+      <section className="ds-card p-4 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-xl font-extrabold uppercase text-amber-300 flex items-center gap-2">
+          <h3
+            className="ds-section-title flex items-center gap-2"
+            style={{ color: 'var(--accent)' }}
+          >
             <History className="h-5 w-5" />
             <span>Organiser Audit Log</span>
           </h3>
           <button
             type="button"
             onClick={loadLogs}
-            className="text-xs font-bold text-amber-300 hover:underline"
+            className="ds-small font-bold hover:underline"
+            style={{ color: 'var(--primary)' }}
           >
             {loadingLogs ? 'Refreshing...' : 'Refresh'}
           </button>
         </div>
 
         {logs.length === 0 ? (
-          <p className="py-4 text-center text-xs text-slate-500">No audit entries yet.</p>
+          <p className="py-4 text-center ds-small text-[var(--text-muted)]">No audit entries yet.</p>
         ) : (
-          <div className="max-h-72 overflow-y-auto divide-y divide-slate-800/80 text-xs">
+          <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border)] ds-small tabular-nums">
             {logs.map((l) => (
-              <div key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+              <div key={l.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 mr-2">
+                  <span
+                    className="rounded px-2 py-0.5 font-mono text-[11px] font-bold mr-2"
+                    style={{
+                      backgroundColor: 'var(--surface-2)',
+                      color: 'var(--accent)',
+                    }}
+                  >
                     {l.action}
                   </span>
-                  <span className="text-white font-semibold">{l.entity_type}</span>
-                  <span className="text-slate-400 ml-2">by {l.actor}</span>
+                  <span className="text-[var(--text)] font-semibold">{l.entity_type}</span>
+                  <span className="text-[var(--text-muted)] ml-2">by {l.actor}</span>
                 </div>
-                <span className="text-slate-500">
+                <span className="text-[var(--text-muted)]">
                   {new Date(l.created_at).toLocaleTimeString('en-IN', {
                     hour: '2-digit',
                     minute: '2-digit',

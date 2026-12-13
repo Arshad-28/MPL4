@@ -18,7 +18,7 @@ function getInitials(name: string): string {
 export function PlayerAvatar({
   name,
   photoUrl,
-  className = 'h-12 w-12 rounded-xl',
+  className = 'h-14 w-14 rounded-2xl',
 }: PlayerAvatarProps) {
   if (photoUrl) {
     return (
@@ -27,7 +27,7 @@ export function PlayerAvatar({
         alt={name}
         loading="lazy"
         decoding="async"
-        className={`${className} object-cover border border-amber-400/40 shrink-0`}
+        className={`${className} object-cover border border-[var(--border)] bg-[var(--surface-2)] shrink-0`}
       />
     )
   }
@@ -35,7 +35,7 @@ export function PlayerAvatar({
   return (
     <div
       aria-label={name}
-      className={`${className} flex items-center justify-center border border-amber-400/35 bg-slate-900 font-display font-extrabold text-amber-300 shrink-0 select-none`}
+      className={`${className} flex items-center justify-center border border-[var(--border)] bg-[var(--surface-2)] font-display font-bold text-[var(--accent)] shrink-0 select-none`}
     >
       {getInitials(name)}
     </div>
