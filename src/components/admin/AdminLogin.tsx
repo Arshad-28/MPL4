@@ -57,8 +57,7 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
             MPL SEASON 4 – ADMIN LOGIN
           </h1>
           <p className="mt-1 text-xs text-slate-400">
-            Sign in with your Supabase organizer account to manage registrations and generate
-            auction PDFs.
+            Sign in with your organizer account to manage fixtures, squads, and live match scoring.
           </p>
         </div>
 
