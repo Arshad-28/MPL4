@@ -131,15 +131,15 @@ export function OrganiserResultsPanel({
                     </p>
                   )}
 
-                  <div className="pt-2 border-t border-[var(--border)] flex flex-wrap gap-2">
+                  <div className="pt-2 border-t border-[var(--border)] grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                     <Link
                       to={`/matches/${f.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="ds-btn ds-btn-secondary"
                     >
-                      <ExternalLink className="h-4 w-4" />
-                      <span>Full Scorecard</span>
+                      <ExternalLink className="h-4 w-4 shrink-0" />
+                      <span>Scorecard</span>
                     </Link>
 
                     <button
@@ -147,17 +147,17 @@ export function OrganiserResultsPanel({
                       onClick={() => onJumpToMatchScore(f.id)}
                       className="ds-btn ds-btn-primary"
                     >
-                      <Wrench className="h-4 w-4" />
-                      <span>Correct Balls</span>
+                      <Wrench className="h-4 w-4 shrink-0" />
+                      <span>Edit Balls</span>
                     </button>
 
                     {m && (
                       <button
                         type="button"
                         onClick={() => setBannerTarget({ fixture: f, match: m })}
-                        className="ds-btn ds-btn-secondary"
+                        className="col-span-2 sm:col-span-1 ds-btn ds-btn-secondary"
                       >
-                        <ImageIcon className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                        <ImageIcon className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
                         <span>Generate Banner</span>
                       </button>
                     )}

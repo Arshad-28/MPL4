@@ -1,16 +1,15 @@
 import {
   ArrowRight,
-  Award,
   BarChart3,
   CalendarDays,
   CheckCircle2,
   Clock,
-  MapPin,
   Trophy,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SupabaseSetupNotice } from '../components/SupabaseSetupNotice'
+import { CrexMatchListCard } from '../components/tournament/CrexMatchSummary'
 import { LiveBadge } from '../components/tournament/LiveBadge'
 import { LiveEventOverlay, SoundToggle } from '../components/tournament/LiveEventOverlay'
 import { LiveMiniScorecard } from '../components/tournament/LiveMiniScorecard'
@@ -18,6 +17,7 @@ import { SkeletonCard, TeamChip } from '../components/ui/DesignSystem'
 import { useTournamentData } from '../hooks/useTournamentData'
 import { computeInningsSummary, formatRunRate } from '../lib/cricketEngine'
 import { isSupabaseConfigured } from '../lib/supabase'
+import { getTeamAccentColor } from '../lib/themeColors'
 
 export function HomePage() {
   const { snapshot, pointsTable, leaderboards, loading, error, liveState, refresh } =
@@ -121,19 +121,16 @@ export function HomePage() {
 
       {!isSupabaseConfigured && <SupabaseSetupNotice compact />}
 
-      {/* Compact Tournament Status Bar */}
-      <section className="ds-card p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Clean Single-Row Tournament Live Utility Strip */}
+      <section className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="ds-small font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--accent)' }}>
-            Official Live Tournament
+            Official Live Centre
           </p>
-          <h1 className="ds-page-title text-[var(--text)] truncate">
-            {snapshot.settings.tournament_name || 'MPL SEASON 4 – KODLIPETE'}
-          </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
-          <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} />
+          <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} compact />
         </div>
       </section>
 
@@ -150,15 +147,22 @@ export function HomePage() {
         </div>
       )}
 
-      {/* 1. LIVE HERO SCOREBOARD CARD */}
+      {/* 1. CREX-STYLE LIVE HERO SCOREBOARD CARD */}
       {loading ? (
         <SkeletonCard className="h-56" />
       ) : liveMatchCard && liveMatchCard.inn && liveMatchCard.summary ? (
         <section
           className="ds-card overflow-hidden"
-          style={{ borderColor: 'var(--primary)' }}
+          style={{
+            borderColor: 'var(--primary)',
+            borderTopWidth: '4px',
+            borderTopColor: getTeamAccentColor(
+              liveMatchCard.batTeam?.color,
+              liveMatchCard.batTeam?.slot_number
+            ),
+          }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white shrink-0"
@@ -168,123 +172,118 @@ export function HomePage() {
                 LIVE • #{liveMatchCard.fixture.match_no}
               </span>
               <span className="ds-small text-[var(--text-muted)] truncate">
-                {liveMatchCard.fixture.venue}
+                {liveMatchCard.fixture.venue || 'Kodlipete Ground'}
               </span>
             </div>
             <Link
               to={`/matches/${liveMatchCard.fixture.id}`}
-              className="inline-flex items-center gap-1 ds-small font-semibold uppercase"
+              className="inline-flex items-center gap-1 ds-small font-bold uppercase shrink-0"
               style={{ color: 'var(--primary)' }}
             >
-              <span>Scorecard</span>
+              <span>Summary</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="p-4 sm:p-6 space-y-4">
-            <Link to={`/matches/${liveMatchCard.fixture.id}`} className="block space-y-3 group">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <TeamChip
-                      code={liveMatchCard.batTeam?.short_code}
-                      name={liveMatchCard.batTeam?.name}
-                      color={liveMatchCard.batTeam?.color}
-                      slotNumber={liveMatchCard.batTeam?.slot_number}
-                      solid
-                    />
-                    <span className="font-display text-xl font-bold uppercase text-[var(--text)] group-hover:text-[var(--primary)] transition-colors">
-                      {liveMatchCard.batTeam?.name ?? 'Batting Team'}
-                    </span>
-                    <span className="ds-small text-[var(--text-muted)]">vs</span>
-                    <TeamChip
-                      code={liveMatchCard.bowlTeam?.short_code}
-                      name={liveMatchCard.bowlTeam?.name}
-                      color={liveMatchCard.bowlTeam?.color}
-                      slotNumber={liveMatchCard.bowlTeam?.slot_number}
-                    />
-                    {liveMatchCard.firstInnSummary && (
-                      <span className="ds-small font-semibold text-[var(--text-muted)] tabular-nums">
-                        {liveMatchCard.firstInnSummary.totalRuns}/
-                        {liveMatchCard.firstInnSummary.wickets} (
-                        {liveMatchCard.firstInnSummary.oversDisplay})
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-baseline gap-3">
-                    <span className="ds-score-hero text-[var(--text)]">
-                      {liveMatchCard.summary.totalRuns}/{liveMatchCard.summary.wickets}
-                    </span>
-                    <span className="font-display text-xl font-semibold text-[var(--text-muted)] tabular-nums">
-                      ({liveMatchCard.summary.oversDisplay} / {liveMatchCard.inn.max_overs} ov)
-                    </span>
-                  </div>
+          <div className="p-4 sm:p-5 space-y-3.5">
+            <Link to={`/matches/${liveMatchCard.fixture.id}`} className="block space-y-2.5 group">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <TeamChip
+                    code={liveMatchCard.batTeam?.short_code}
+                    name={liveMatchCard.batTeam?.name}
+                    color={liveMatchCard.batTeam?.color}
+                    slotNumber={liveMatchCard.batTeam?.slot_number}
+                    solid
+                  />
+                  <span className="font-display text-lg sm:text-xl font-bold uppercase text-[var(--text)] group-hover:text-[var(--primary)] transition-colors truncate">
+                    {liveMatchCard.batTeam?.name ?? 'Batting Team'}
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap gap-2 ds-small tabular-nums">
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 font-semibold text-[var(--text)]">
-                    CRR <strong className="ml-1">{liveMatchCard.summary.runRate}</strong>
+                {liveMatchCard.firstInnSummary && (
+                  <span className="ds-small font-semibold text-[var(--text-muted)] tabular-nums shrink-0">
+                    {liveMatchCard.bowlTeam?.short_code}: {liveMatchCard.firstInnSummary.totalRuns}/
+                    {liveMatchCard.firstInnSummary.wickets} ({liveMatchCard.firstInnSummary.oversDisplay})
                   </span>
-                  {liveMatchCard.inn.target_runs !== null && (
-                    <span
-                      className="rounded-full border px-3 py-1.5 font-semibold"
-                      style={{
-                        borderColor: 'var(--primary)',
-                        backgroundColor: 'var(--primary-soft)',
-                        color: 'var(--primary)',
-                      }}
-                    >
-                      Need{' '}
-                      {Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns)}{' '}
-                      off{' '}
-                      {Math.max(
-                        0,
-                        liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
-                      )}
-                      b (RRR{' '}
-                      {formatRunRate(
-                        Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns),
-                        Math.max(
-                          1,
-                          liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
-                        )
-                      )}
-                      )
-                    </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="ds-score-hero text-[var(--text)]">
+                    {liveMatchCard.summary.totalRuns}/{liveMatchCard.summary.wickets}
+                  </span>
+                  <span className="font-display text-xl font-semibold text-[var(--text-muted)] tabular-nums">
+                    {liveMatchCard.summary.oversDisplay}/{liveMatchCard.inn.max_overs}
+                  </span>
+                </div>
+
+                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold text-[var(--text)] tabular-nums">
+                  CRR <strong className="ml-0.5">{liveMatchCard.summary.runRate}</strong>
+                </span>
+              </div>
+
+              {liveMatchCard.inn.target_runs !== null && (
+                <div
+                  className="rounded-xl border px-3 py-1.5 text-xs font-bold tabular-nums"
+                  style={{
+                    borderColor: 'var(--primary)',
+                    backgroundColor: 'var(--primary-soft)',
+                    color: 'var(--primary)',
+                  }}
+                >
+                  Need{' '}
+                  {Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns)} runs
+                  in{' '}
+                  {Math.max(
+                    0,
+                    liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
+                  )}{' '}
+                  balls • RRR{' '}
+                  {formatRunRate(
+                    Math.max(0, liveMatchCard.inn.target_runs - liveMatchCard.summary.totalRuns),
+                    Math.max(
+                      1,
+                      liveMatchCard.inn.max_overs * 6 - liveMatchCard.summary.legalBalls
+                    )
                   )}
                 </div>
-              </div>
+              )}
             </Link>
 
-            {/* Broadcast Live Batters & Bowler Mini-Scorecard (No extra click needed!) */}
-            <div className="pt-3 border-t border-[var(--border)]">
-              <LiveMiniScorecard
-                striker={liveMatchCard.striker}
-                nonStriker={liveMatchCard.nonStriker}
-                strikerNameFallback={
-                  liveMatchCard.inn.striker_id
-                    ? playerMap.get(liveMatchCard.inn.striker_id)?.name
-                    : undefined
-                }
-                nonStrikerNameFallback={
-                  liveMatchCard.inn.non_striker_id
-                    ? playerMap.get(liveMatchCard.inn.non_striker_id)?.name
-                    : undefined
-                }
-                strikerId={liveMatchCard.inn.striker_id}
-                nonStrikerId={liveMatchCard.inn.non_striker_id}
-                bowler={liveMatchCard.bowler}
-                bowlerNameFallback={
-                  liveMatchCard.inn.current_bowler_id
-                    ? playerMap.get(liveMatchCard.inn.current_bowler_id)?.name
-                    : undefined
-                }
-                bowlerId={liveMatchCard.inn.current_bowler_id}
-                recentBalls={liveMatchCard.recentBalls}
-                nextIsFreeHit={liveMatchCard.summary.nextIsFreeHit}
-              />
-            </div>
+            {/* CREX-Style Crease Batters, Partnership, Bowler & Over Strip */}
+            <LiveMiniScorecard
+              striker={liveMatchCard.striker}
+              nonStriker={liveMatchCard.nonStriker}
+              strikerNameFallback={
+                liveMatchCard.inn.striker_id
+                  ? playerMap.get(liveMatchCard.inn.striker_id)?.name
+                  : undefined
+              }
+              nonStrikerNameFallback={
+                liveMatchCard.inn.non_striker_id
+                  ? playerMap.get(liveMatchCard.inn.non_striker_id)?.name
+                  : undefined
+              }
+              strikerId={liveMatchCard.inn.striker_id}
+              nonStrikerId={liveMatchCard.inn.non_striker_id}
+              bowler={liveMatchCard.bowler}
+              bowlerNameFallback={
+                liveMatchCard.inn.current_bowler_id
+                  ? playerMap.get(liveMatchCard.inn.current_bowler_id)?.name
+                  : undefined
+              }
+              bowlerId={liveMatchCard.inn.current_bowler_id}
+              recentBalls={liveMatchCard.recentBalls}
+              allBalls={liveMatchCard.allBalls}
+              lastWicket={
+                liveMatchCard.summary.fallOfWickets[
+                  liveMatchCard.summary.fallOfWickets.length - 1
+                ] ?? null
+              }
+              nextIsFreeHit={liveMatchCard.summary.nextIsFreeHit}
+            />
           </div>
         </section>
       ) : (
@@ -297,10 +296,10 @@ export function HomePage() {
         </section>
       )}
 
-      {/* 2 & 3. Next Match & Latest Result */}
+      {/* 2 & 3. Next Match & Latest Result (CREX Card Style) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="ds-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-0.5">
             <span
               className="ds-section-title inline-flex items-center gap-1.5"
               style={{ color: 'var(--accent)' }}
@@ -317,51 +316,24 @@ export function HomePage() {
           </div>
 
           {nextFixture ? (
-            <Link
-              to={`/matches/${nextFixture.id}`}
-              className="block ds-card-raised p-3.5 space-y-2 hover:border-[var(--primary)] transition-colors"
-            >
-              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">
-                Match #{nextFixture.match_no} • {nextFixture.stage.replace('_', ' ')}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <TeamChip
-                  code={teamMap.get(nextFixture.team_a_id)?.short_code}
-                  name={teamMap.get(nextFixture.team_a_id)?.name}
-                  color={teamMap.get(nextFixture.team_a_id)?.color}
-                  slotNumber={teamMap.get(nextFixture.team_a_id)?.slot_number}
-                />
-                <span className="ds-small font-bold text-[var(--text-muted)]">vs</span>
-                <TeamChip
-                  code={teamMap.get(nextFixture.team_b_id)?.short_code}
-                  name={teamMap.get(nextFixture.team_b_id)?.name}
-                  color={teamMap.get(nextFixture.team_b_id)?.color}
-                  slotNumber={teamMap.get(nextFixture.team_b_id)?.slot_number}
-                />
-              </div>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 ds-small text-[var(--text-muted)]">
-                {(nextFixture.match_date || nextFixture.match_time) && (
-                  <span>
-                    {nextFixture.match_date} {nextFixture.match_time}
-                  </span>
-                )}
-                {nextFixture.venue && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                    {nextFixture.venue}
-                  </span>
-                )}
-              </p>
-            </Link>
+            <CrexMatchListCard
+              fixture={nextFixture}
+              match={snapshot.matches.find((m) => m.fixture_id === nextFixture.id) ?? null}
+              innings={snapshot.innings}
+              balls={snapshot.balls}
+              teams={teamMap}
+              players={snapshot.players}
+              playerMap={playerMap}
+            />
           ) : (
-            <p className="ds-small text-[var(--text-muted)] py-4 text-center">
+            <div className="ds-card p-6 text-center ds-small text-[var(--text-muted)]">
               Upcoming fixtures will be announced shortly.
-            </p>
+            </div>
           )}
         </section>
 
-        <section className="ds-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-0.5">
             <span
               className="ds-section-title inline-flex items-center gap-1.5"
               style={{ color: 'var(--primary)' }}
@@ -378,50 +350,26 @@ export function HomePage() {
           </div>
 
           {latestCompletedFixture && latestCompletedMatch ? (
-            <Link
-              to={`/matches/${latestCompletedFixture.id}`}
-              className="block ds-card-raised p-3.5 space-y-2 hover:border-[var(--primary)] transition-colors"
-            >
-              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">
-                Match #{latestCompletedFixture.match_no}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <TeamChip
-                  code={teamMap.get(latestCompletedFixture.team_a_id)?.short_code}
-                  color={teamMap.get(latestCompletedFixture.team_a_id)?.color}
-                  slotNumber={teamMap.get(latestCompletedFixture.team_a_id)?.slot_number}
-                />
-                <span className="ds-small font-bold text-[var(--text-muted)]">vs</span>
-                <TeamChip
-                  code={teamMap.get(latestCompletedFixture.team_b_id)?.short_code}
-                  color={teamMap.get(latestCompletedFixture.team_b_id)?.color}
-                  slotNumber={teamMap.get(latestCompletedFixture.team_b_id)?.slot_number}
-                />
-              </div>
-              <p className="text-base font-semibold" style={{ color: 'var(--primary)' }}>
-                {latestCompletedMatch.result_summary || 'Match completed'}
-              </p>
-              {latestCompletedMatch.player_of_match_id && (
-                <p
-                  className="inline-flex items-center gap-1 ds-small font-semibold"
-                  style={{ color: 'var(--accent)' }}
-                >
-                  <Award className="h-3.5 w-3.5" />
-                  POTM: {playerMap.get(latestCompletedMatch.player_of_match_id)?.name}
-                </p>
-              )}
-            </Link>
+            <CrexMatchListCard
+              fixture={latestCompletedFixture}
+              match={latestCompletedMatch}
+              innings={snapshot.innings}
+              balls={snapshot.balls}
+              teams={teamMap}
+              players={snapshot.players}
+              playerMap={playerMap}
+            />
           ) : (
-            <p className="ds-small text-[var(--text-muted)] py-4 text-center">
+            <div className="ds-card p-6 text-center ds-small text-[var(--text-muted)]">
               No completed matches yet.
-            </p>
+            </div>
           )}
         </section>
       </div>
 
       {/* 4. Top Performers Horizontal Scroll Row */}
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between px-0.5">
           <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
             <BarChart3 className="h-4 w-4" style={{ color: 'var(--accent)' }} />
             <span>Top Performers</span>
@@ -434,10 +382,10 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 snap-x">
           <Link
             to={orangeCap ? `/players/${orangeCap.player.id}` : '/stats'}
-            className="ds-card shrink-0 w-[210px] p-4 snap-start space-y-1 hover:border-[var(--accent)]"
+            className="ds-card shrink-0 w-[172px] sm:w-[210px] p-3.5 sm:p-4 snap-start space-y-1 hover:border-[var(--accent)]"
             style={{ borderTopWidth: '3px', borderTopColor: 'var(--accent)' }}
           >
             <p className="ds-small font-bold uppercase" style={{ color: 'var(--accent)' }}>
@@ -453,11 +401,11 @@ export function HomePage() {
 
           <Link
             to={purpleCap ? `/players/${purpleCap.player.id}` : '/stats'}
-            className="ds-card shrink-0 w-[210px] p-4 snap-start space-y-1 hover:border-[var(--six)]"
+            className="ds-card shrink-0 w-[172px] sm:w-[210px] p-3.5 sm:p-4 snap-start space-y-1 hover:border-[var(--six)]"
             style={{ borderTopWidth: '3px', borderTopColor: 'var(--six)' }}
           >
             <p className="ds-small font-bold uppercase" style={{ color: 'var(--six)' }}>
-              Purple Cap • Wickets
+              Purple Cap • Wkts
             </p>
             <p className="text-base font-semibold text-[var(--text)] truncate">
               {purpleCap ? purpleCap.player.name : 'No wickets yet'}
@@ -469,7 +417,7 @@ export function HomePage() {
 
           <Link
             to={mostSixes ? `/players/${mostSixes.player.id}` : '/stats'}
-            className="ds-card shrink-0 w-[210px] p-4 snap-start space-y-1"
+            className="ds-card shrink-0 w-[172px] sm:w-[210px] p-3.5 sm:p-4 snap-start space-y-1"
             style={{ borderTopWidth: '3px', borderTopColor: 'var(--primary)' }}
           >
             <p className="ds-small font-bold uppercase" style={{ color: 'var(--primary)' }}>
@@ -485,14 +433,14 @@ export function HomePage() {
 
           <Link
             to={bestEcon ? `/players/${bestEcon.player.id}` : '/stats'}
-            className="ds-card shrink-0 w-[210px] p-4 snap-start space-y-1"
+            className="ds-card shrink-0 w-[172px] sm:w-[210px] p-3.5 sm:p-4 snap-start space-y-1"
             style={{ borderTopWidth: '3px', borderTopColor: 'var(--four)' }}
           >
             <p className="ds-small font-bold uppercase" style={{ color: 'var(--four)' }}>
               Best Economy
             </p>
             <p className="text-base font-semibold text-[var(--text)] truncate">
-              {bestEcon ? bestEcon.player.name : 'Awaiting min overs'}
+              {bestEcon ? bestEcon.player.name : 'Min overs pending'}
             </p>
             <p className="font-display text-3xl font-bold tabular-nums text-[var(--text)]">
               {bestEcon && bestEcon.economy !== null ? bestEcon.economy.toFixed(2) : '—'}

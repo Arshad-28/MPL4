@@ -24,17 +24,17 @@ export function TeamsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <h1 className="ds-page-title text-[var(--text)] flex items-center gap-2">
-            <Shield className="h-6 w-6" style={{ color: 'var(--accent)' }} />
-            <span>Tournament Teams</span>
+            <Shield className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span className="truncate">Teams</span>
           </h1>
-          <p className="ds-small text-[var(--text-muted)]">
-            Tap any team for squad, styles, and match results.
+          <p className="ds-small text-[var(--text-muted)] truncate">
+            Tap a team for squad &amp; styles
           </p>
         </div>
-        <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} />
+        <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} compact />
       </div>
 
       {error && (

@@ -234,15 +234,54 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 16px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: var(--radius-control);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  white-space: nowrap;
   transition: transform var(--duration-fast) ease-out, opacity var(--duration-fast) ease-out,
     background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out;
   cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .ds-btn {
+    min-height: 48px;
+    padding: 0 16px;
+    gap: 8px;
+    font-size: 0.9375rem;
+  }
+}
+
+.ds-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out;
+  cursor: pointer;
+}
+
+.ds-icon-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .ds-btn:active:not(:disabled) {

@@ -1,11 +1,8 @@
 import {
   ArrowLeft,
   Award,
-  Calendar,
   Check,
   Image as ImageIcon,
-  Info,
-  MapPin,
   Monitor,
   Share2,
   Shield,
@@ -14,6 +11,7 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AutoBannerModal } from '../components/tournament/AutoBannerModal'
+import { CrexMatchSummaryTab } from '../components/tournament/CrexMatchSummary'
 import { LiveBadge } from '../components/tournament/LiveBadge'
 import {
   BallChip,
@@ -26,15 +24,15 @@ import { EmptyState, SkeletonCard, TeamChip } from '../components/ui/DesignSyste
 import { useTournamentData } from '../hooks/useTournamentData'
 import { updateDocumentOgMeta } from '../lib/bannerConfig'
 import type { BannerKind } from '../lib/bannerGenerator'
-import { computeInningsSummary } from '../lib/cricketEngine'
+import { computeInningsSummary, formatRunRate } from '../lib/cricketEngine'
 import { getTeamAccentColor } from '../lib/themeColors'
 
-type MatchTab = 'scorecard' | 'commentary' | 'squads' | 'info'
+type MatchTab = 'summary' | 'scorecard' | 'commentary' | 'squads'
 
 export function MatchCentrePage() {
   const { fixtureId } = useParams<{ fixtureId: string }>()
   const { snapshot, loading, liveState, refresh } = useTournamentData()
-  const [tab, setTab] = useState<MatchTab>('scorecard')
+  const [tab, setTab] = useState<MatchTab>('summary')
   const [copied, setCopied] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [bannerState, setBannerState] = useState<{
@@ -137,8 +135,19 @@ export function MatchCentrePage() {
       ? computeInningsSummary(activeLiveInn, activeLiveBalls, snapshot.players, match)
       : null
 
+  const teamInningsSummary = (teamId: string) => {
+    if (!match) return null
+    const inn = matchInnings.find((i) => i.batting_team_id === teamId && !i.is_super_over)
+    if (!inn) return null
+    const innBalls = snapshot.balls.filter((b) => b.innings_id === inn.id)
+    return computeInningsSummary(inn, innBalls, snapshot.players, match)
+  }
+
+  const scoreSumA = teamInningsSummary(fixture.team_a_id)
+  const scoreSumB = teamInningsSummary(fixture.team_b_id)
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6 space-y-4">
+    <div className="mx-auto max-w-5xl px-4 py-3.5 sm:px-6 sm:py-6 space-y-3.5">
       <LiveEventOverlay
         match={match}
         innings={activeLiveInn}
@@ -148,45 +157,58 @@ export function MatchCentrePage() {
         soundEnabled={soundEnabled}
       />
 
-      {/* Top Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/matches" className="ds-btn ds-btn-secondary min-h-[48px]">
-          <ArrowLeft className="h-4 w-4" />
+      {/* Clean Single-Row Top Action Bar (Fits 360px cleanly!) */}
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/matches" className="ds-btn ds-btn-secondary shrink-0">
+          <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>Matches</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
           <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} compact />
-          <Link to={`/matches/${fixture.id}/projector`} className="ds-btn ds-btn-secondary">
-            <Monitor className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-            <span className="hidden sm:inline">Big Screen</span>
+          <Link
+            to={`/matches/${fixture.id}/projector`}
+            aria-label="Big Screen Mode"
+            title="Big Screen Mode"
+            className="ds-icon-btn ds-btn-secondary"
+          >
+            <Monitor className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span className="hidden md:inline">Big Screen</span>
           </Link>
           {match && (fixture.status === 'completed' || fixture.status === 'live') && (
             <button
               type="button"
               onClick={() => setBannerState({ kind: 'result' })}
-              className="ds-btn ds-btn-secondary"
+              aria-label="Share Match Banner"
+              title="Share Match Banner"
+              className="ds-icon-btn ds-btn-secondary"
             >
-              <ImageIcon className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <span>Share Banner</span>
+              <ImageIcon className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span className="hidden md:inline">Banner</span>
             </button>
           )}
-          <button type="button" onClick={handleShare} className="ds-btn ds-btn-primary">
-            {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-            <span>{copied ? 'Copied' : 'Share'}</span>
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Share Match Link"
+            title="Share Match Link"
+            className="ds-icon-btn ds-btn-primary"
+          >
+            {copied ? <Check className="h-4 w-4 shrink-0" /> : <Share2 className="h-4 w-4 shrink-0" />}
+            <span className="hidden sm:inline">{copied ? 'Copied' : 'Share'}</span>
           </button>
         </div>
       </div>
 
-      {/* Sticky Score Header */}
-      <section className="sticky top-[64px] z-20 ds-card p-4 sm:p-5 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 ds-small font-semibold uppercase text-[var(--text-muted)]">
-          <span>
+      {/* CREX Sticky Match Header */}
+      <section className="sticky top-[64px] z-20 ds-card p-3.5 sm:p-5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 ds-small font-semibold uppercase text-[var(--text-muted)]">
+          <span className="truncate">
             Match #{fixture.match_no} • {fixture.stage.replace('_', ' ')}
           </span>
           <span
-            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase"
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase shrink-0"
             style={
               fixture.status === 'live'
                 ? { backgroundColor: 'var(--live)', color: '#FFFFFF' }
@@ -203,42 +225,80 @@ export function MatchCentrePage() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <TeamChip
-              code={teamA?.short_code}
-              name={teamA?.name}
-              color={teamA?.color}
-              slotNumber={teamA?.slot_number}
-              solid
-            />
-            <span className="font-display text-xl sm:text-2xl font-bold uppercase text-[var(--text)]">
-              {teamA?.name ?? 'Team A'}
-            </span>
-            <span className="ds-small font-bold text-[var(--text-muted)]">vs</span>
-            <TeamChip
-              code={teamB?.short_code}
-              name={teamB?.name}
-              color={teamB?.color}
-              slotNumber={teamB?.slot_number}
-              solid
-            />
-            <span className="font-display text-xl sm:text-2xl font-bold uppercase text-[var(--text)]">
-              {teamB?.name ?? 'Team B'}
-            </span>
-          </div>
-
-          {activeSummary && activeLiveInn && (
-            <div className="flex items-baseline gap-2 tabular-nums">
-              <span className="font-display text-3xl sm:text-4xl font-bold text-[var(--text)]">
-                {activeSummary.totalRuns}/{activeSummary.wickets}
-              </span>
-              <span className="ds-small font-semibold text-[var(--text-muted)]">
-                ({activeSummary.oversDisplay} ov)
+        {/* Clean Two-Team Score Rows (CREX Style) */}
+        <div className="space-y-1.5 tabular-nums">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <TeamChip
+                code={teamA?.short_code}
+                name={teamA?.name}
+                color={teamA?.color}
+                slotNumber={teamA?.slot_number}
+                solid
+              />
+              <span className="font-display text-lg sm:text-xl font-bold uppercase text-[var(--text)] truncate">
+                {teamA?.name ?? 'Team A'}
               </span>
             </div>
-          )}
+            {scoreSumA ? (
+              <div className="flex items-baseline gap-1.5 shrink-0">
+                <span className="font-display text-2xl sm:text-3xl font-bold text-[var(--text)] leading-none">
+                  {scoreSumA.totalRuns}/{scoreSumA.wickets}
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">
+                  ({scoreSumA.oversDisplay})
+                </span>
+              </div>
+            ) : (
+              <span className="text-xs text-[var(--text-muted)]">Yet to bat</span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <TeamChip
+                code={teamB?.short_code}
+                name={teamB?.name}
+                color={teamB?.color}
+                slotNumber={teamB?.slot_number}
+                solid
+              />
+              <span className="font-display text-lg sm:text-xl font-bold uppercase text-[var(--text)] truncate">
+                {teamB?.name ?? 'Team B'}
+              </span>
+            </div>
+            {scoreSumB ? (
+              <div className="flex items-baseline gap-1.5 shrink-0">
+                <span className="font-display text-2xl sm:text-3xl font-bold text-[var(--text)] leading-none">
+                  {scoreSumB.totalRuns}/{scoreSumB.wickets}
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">
+                  ({scoreSumB.oversDisplay})
+                </span>
+              </div>
+            ) : (
+              <span className="text-xs text-[var(--text-muted)]">Yet to bat</span>
+            )}
+          </div>
         </div>
+
+        {fixture.status === 'live' && activeSummary && activeLiveInn && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-xs font-semibold tabular-nums">
+            <span className="text-[var(--text-muted)]">
+              CRR <strong className="text-[var(--text)]">{activeSummary.runRate}</strong>
+            </span>
+            {activeLiveInn.target_runs !== null && (
+              <span style={{ color: 'var(--primary)' }}>
+                Need {Math.max(0, activeLiveInn.target_runs - activeSummary.totalRuns)} off{' '}
+                {Math.max(0, activeLiveInn.max_overs * 6 - activeSummary.legalBalls)}b • RRR{' '}
+                {formatRunRate(
+                  Math.max(0, activeLiveInn.target_runs - activeSummary.totalRuns),
+                  Math.max(1, activeLiveInn.max_overs * 6 - activeSummary.legalBalls)
+                )}
+              </span>
+            )}
+          </div>
+        )}
 
         {match?.result_summary && (
           <div
@@ -252,7 +312,7 @@ export function MatchCentrePage() {
             <span>{match.result_summary}</span>
             {match.player_of_match_id && (
               <span className="inline-flex items-center gap-1" style={{ color: 'var(--accent)' }}>
-                <Award className="h-4 w-4" />
+                <Award className="h-4 w-4 shrink-0" />
                 POTM: {playerMap.get(match.player_of_match_id)?.name}
               </span>
             )}
@@ -261,19 +321,16 @@ export function MatchCentrePage() {
       </section>
 
       {fixture.status === 'live' && activeLiveInn && activeSummary && (
-        <section className="ds-card p-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <section className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
             <span
               className="text-xs font-bold uppercase tracking-wider"
               style={{ color: 'var(--live)' }}
             >
               ● On The Crease Now
             </span>
-            <span className="ds-small font-semibold text-[var(--text-muted)] tabular-nums">
-              CRR {activeSummary.runRate}
-              {activeLiveInn.target_runs !== null
-                ? ` • Target ${activeLiveInn.target_runs}`
-                : ''}
+            <span className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
+              {teamMap.get(activeLiveInn.batting_team_id)?.short_code} Batting
             </span>
           </div>
           <LiveMiniScorecard
@@ -314,26 +371,30 @@ export function MatchCentrePage() {
             }
             bowlerId={activeLiveInn.current_bowler_id}
             recentBalls={activeLiveBalls.slice(-6)}
+            allBalls={activeLiveBalls}
+            lastWicket={
+              activeSummary.fallOfWickets[activeSummary.fallOfWickets.length - 1] ?? null
+            }
             nextIsFreeHit={activeSummary.nextIsFreeHit}
           />
         </section>
       )}
 
-      {/* Tabs: Scorecard | Commentary | Squads | Info */}
+      {/* Tabs: Summary | Scorecard | Overs | Squads */}
       <div className="ds-segmented grid grid-cols-4 gap-1 sm:inline-grid">
         {(
           [
+            ['summary', 'Summary'],
             ['scorecard', 'Scorecard'],
-            ['commentary', 'Commentary'],
+            ['commentary', 'Overs'],
             ['squads', 'Squads'],
-            ['info', 'Info'],
           ] as [MatchTab, string][]
         ).map(([k, label]) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
-            className="min-h-[48px] rounded-[var(--radius-control)] px-1 sm:px-4 text-[11px] sm:text-sm font-semibold uppercase tracking-normal sm:tracking-wide whitespace-nowrap transition-colors"
+            className="min-h-[44px] rounded-[var(--radius-control)] px-1 sm:px-4 text-xs sm:text-sm font-semibold uppercase tracking-normal sm:tracking-wide whitespace-nowrap transition-colors"
             style={
               tab === k
                 ? { backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }
@@ -345,49 +406,17 @@ export function MatchCentrePage() {
         ))}
       </div>
 
-      {tab === 'info' ? (
-        <section className="ds-card p-5 space-y-3">
-          <h2 className="ds-section-title text-[var(--text)] flex items-center gap-2">
-            <Info className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-            <span>Match Info</span>
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
-            <div className="ds-card-raised p-3.5 space-y-1">
-              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">Schedule</p>
-              <p className="font-semibold text-[var(--text)] flex items-center gap-1.5">
-                <Calendar className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                <span>
-                  {fixture.match_date || 'Date TBA'} {fixture.match_time || ''}
-                </span>
-              </p>
-            </div>
-            <div className="ds-card-raised p-3.5 space-y-1">
-              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">Venue</p>
-              <p className="font-semibold text-[var(--text)] flex items-center gap-1.5">
-                <MapPin className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                <span>{fixture.venue || 'Kodlipete Ground'}</span>
-              </p>
-            </div>
-            <div className="ds-card-raised p-3.5 space-y-1">
-              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">Toss</p>
-              <p className="font-semibold text-[var(--text)]">
-                {match?.toss_winner_team_id
-                  ? `${teamMap.get(match.toss_winner_team_id)?.name} elected to ${match.toss_decision} first`
-                  : 'Pending toss'}
-              </p>
-            </div>
-            <div className="ds-card-raised p-3.5 space-y-1">
-              <p className="ds-small font-semibold uppercase text-[var(--text-muted)]">
-                Match Format
-              </p>
-              <p className="font-semibold text-[var(--text)] tabular-nums">
-                {match
-                  ? `${match.overs_per_innings} overs/innings • Max ${match.max_overs_per_bowler} ov/bowler`
-                  : `${snapshot.settings.overs_per_innings} overs/innings`}
-              </p>
-            </div>
-          </div>
-        </section>
+      {tab === 'summary' ? (
+        <CrexMatchSummaryTab
+          fixture={fixture}
+          match={match}
+          innings={matchInnings}
+          balls={snapshot.balls}
+          players={snapshot.players}
+          teamMap={teamMap}
+          settings={snapshot.settings}
+          onOpenScorecard={() => setTab('scorecard')}
+        />
       ) : !match || matchInnings.length === 0 ? (
         <EmptyState
           icon={Trophy}

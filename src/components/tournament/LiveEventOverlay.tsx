@@ -65,7 +65,7 @@ export function SoundToggle({
       type="button"
       onClick={onToggle}
       aria-label={enabled ? 'Mute event sound effects' : 'Enable event sound effects'}
-      className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold transition-colors"
+      className="ds-icon-btn border"
       style={
         enabled
           ? {

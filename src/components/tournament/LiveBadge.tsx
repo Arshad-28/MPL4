@@ -15,9 +15,9 @@ export function LiveBadge({
   const isLive = liveState === 'live'
 
   return (
-    <div className="inline-flex items-center gap-2 shrink-0">
+    <div className="inline-flex items-center gap-1.5 shrink-0">
       <span
-        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
+        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
         style={
           isLive
             ? {
@@ -33,11 +33,11 @@ export function LiveBadge({
         }
       >
         <span
-          className={`h-2 w-2 rounded-full ${isLive ? 'animate-ping' : ''}`}
+          className={`h-1.5 w-1.5 rounded-full shrink-0 ${isLive ? 'animate-ping' : ''}`}
           style={{ backgroundColor: isLive ? 'var(--primary)' : 'var(--warning)' }}
         />
-        <Radio className="h-3.5 w-3.5" />
-        <span>{isLive ? 'LIVE FEED' : 'SYNCING'}</span>
+        <Radio className="h-3 w-3 shrink-0 hidden min-[380px]:inline" />
+        <span>{compact ? (isLive ? 'LIVE' : 'SYNC') : isLive ? 'LIVE FEED' : 'SYNCING'}</span>
       </span>
 
       {onRefresh && (
@@ -45,10 +45,10 @@ export function LiveBadge({
           type="button"
           onClick={onRefresh}
           aria-label="Refresh tournament data"
-          className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
+          className="ds-icon-btn ds-btn-secondary"
         >
           <RefreshCw
-            className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+            className={`h-4 w-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
             style={loading ? { color: 'var(--primary)' } : undefined}
           />
           {!compact && <span className="hidden sm:inline">Refresh</span>}

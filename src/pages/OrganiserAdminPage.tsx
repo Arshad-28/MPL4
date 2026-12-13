@@ -127,44 +127,75 @@ export function OrganiserAdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 pb-24 md:pb-8 sm:px-6 space-y-4">
-      {/* Top Organiser Header */}
-      <div className="ds-card p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Clean Top Organiser Header */}
+      <div className="ds-card p-3.5 sm:p-4 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{
-              borderColor: 'var(--accent)',
-              backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent)',
-            }}
-          >
-            <Shield className="h-3 w-3 shrink-0" />
-            <span className="truncate">{session.user.email}</span>
-          </span>
-          <h1 className="mt-1 ds-page-title text-[var(--text)]">MPL SEASON 4 – ORGANISER</h1>
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider min-w-0"
+              style={{
+                borderColor: 'var(--accent)',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent)',
+              }}
+            >
+              <Shield className="h-3 w-3 shrink-0" />
+              <span className="truncate">{session.user.email}</span>
+            </span>
+
+            <div className="flex items-center gap-1.5 sm:hidden shrink-0">
+              <button
+                type="button"
+                onClick={() => setTab('home')}
+                aria-label="Organiser Dashboard"
+                title="Dashboard"
+                className="ds-icon-btn ds-btn-secondary"
+                style={
+                  tab === 'home'
+                    ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
+                    : undefined
+                }
+              >
+                <LayoutDashboard className="h-4 w-4 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('settings')}
+                aria-label="Rules and Demo Settings"
+                title="Rules & Demo"
+                className="ds-icon-btn ds-btn-secondary"
+                style={
+                  tab === 'settings'
+                    ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
+                    : undefined
+                }
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void signOutAdmin()}
+                aria-label="Sign out"
+                title="Sign out"
+                className="ds-icon-btn ds-btn-secondary"
+                style={{ color: 'var(--live)' }}
+              >
+                <LogOut className="h-4 w-4 shrink-0" />
+              </button>
+            </div>
+          </div>
+
+          <h1 className="mt-1.5 ds-page-title text-[var(--text)] truncate">
+            MPL SEASON 4 – ORGANISER
+          </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('home')}
-            aria-label="Organiser Dashboard"
-            className="ds-btn ds-btn-secondary min-h-[48px] md:hidden"
-            style={
-              tab === 'home'
-                ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
-                : undefined
-            }
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            <span>Home</span>
-          </button>
-
+        <div className="hidden sm:flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setTab('settings')}
             aria-label="Rules and Demo Settings"
-            className="ds-btn ds-btn-secondary min-h-[48px]"
+            className="ds-btn ds-btn-secondary"
             style={
               tab === 'settings'
                 ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
@@ -172,18 +203,18 @@ export function OrganiserAdminPage() {
             }
           >
             <Settings className="h-4 w-4" />
-            <span className="hidden sm:inline">Rules &amp; Demo</span>
+            <span>Rules &amp; Demo</span>
           </button>
 
           <button
             type="button"
             onClick={() => void signOutAdmin()}
             aria-label="Sign out"
-            className="ds-btn ds-btn-secondary min-h-[48px]"
+            className="ds-btn ds-btn-secondary"
             style={{ color: 'var(--live)' }}
           >
             <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <span>Sign Out</span>
           </button>
         </div>
       </div>

@@ -31,7 +31,6 @@ import {
   computeNextStrikersAfterBall,
   formatBallShortLabel,
   formatOvers,
-  formatRunRate,
   getDefaultMaxOversPerBowler,
 } from '../../lib/cricketEngine'
 import { AutoBannerModal } from '../tournament/AutoBannerModal'
@@ -998,47 +997,42 @@ export function LiveScoringPanel({
         /* LIVE ONE-HAND MOBILE SCORING PAD */
         <div className="space-y-4">
           {/* 1. Sticky Score Header + 2. Batsmen/Bowler Row + 3. Last 6 Balls Chips */}
-          <section className="sticky top-[92px] z-20 ds-card p-4 sm:p-5 space-y-3 tabular-nums">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="ds-small font-bold uppercase" style={{ color: 'var(--accent)' }}>
+          <section className="sticky top-[88px] z-20 ds-card p-3.5 sm:p-5 space-y-2.5 tabular-nums">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="ds-small font-bold uppercase truncate" style={{ color: 'var(--accent)' }}>
                   {activeInnings.is_super_over
                     ? 'Super Over'
                     : `Innings ${activeInnings.innings_no}`}{' '}
-                  • {teamMap.get(activeInnings.batting_team_id)?.name}
+                  • {teamMap.get(activeInnings.batting_team_id)?.short_code ??
+                    teamMap.get(activeInnings.batting_team_id)?.name}
                 </p>
-                <div className="flex items-baseline gap-3">
+                <div className="flex items-baseline gap-2">
                   <span className="ds-score-hero text-[var(--text)]">
                     {inningsSummary.totalRuns}/{inningsSummary.wickets}
                   </span>
-                  <span className="font-display text-xl font-bold text-[var(--text-muted)]">
-                    ({inningsSummary.oversDisplay} / {activeInnings.max_overs} ov)
+                  <span className="font-display text-lg sm:text-xl font-bold text-[var(--text-muted)]">
+                    {inningsSummary.oversDisplay}/{activeInnings.max_overs}
                   </span>
                 </div>
               </div>
 
-              <div className="text-right space-y-1">
-                <p className="ds-small font-semibold text-[var(--text-muted)]">
+              <div className="text-right space-y-1 shrink-0">
+                <span className="inline-block rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-muted)]">
                   CRR <strong className="text-[var(--text)]">{inningsSummary.runRate}</strong>
-                </p>
+                </span>
                 {activeInnings.target_runs !== null && (
-                  <p className="ds-small font-bold" style={{ color: 'var(--primary)' }}>
-                    Target {activeInnings.target_runs} • Need{' '}
-                    {Math.max(0, activeInnings.target_runs - inningsSummary.totalRuns)} off{' '}
-                    {Math.max(0, activeInnings.max_overs * 6 - inningsSummary.legalBalls)}b (RRR{' '}
-                    {formatRunRate(
-                      Math.max(0, activeInnings.target_runs - inningsSummary.totalRuns),
-                      Math.max(1, activeInnings.max_overs * 6 - inningsSummary.legalBalls)
-                    )}
-                    )
+                  <p className="text-xs font-bold" style={{ color: 'var(--primary)' }}>
+                    Need {Math.max(0, activeInnings.target_runs - inningsSummary.totalRuns)} off{' '}
+                    {Math.max(0, activeInnings.max_overs * 6 - inningsSummary.legalBalls)}b
                   </p>
                 )}
                 {inningsSummary.nextIsFreeHit && (
                   <span
-                    className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase"
+                    className="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
                     style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
                   >
-                    FREE HIT NEXT BALL
+                    FREE HIT
                   </span>
                 )}
               </div>

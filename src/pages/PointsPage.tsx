@@ -12,24 +12,24 @@ export function PointsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6 space-y-4">
-      {/* Broadcast Header Strip */}
-      <section className="ds-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <CricketCrest className="h-11 w-11 shrink-0" />
+      {/* Compact Broadcast Header Strip */}
+      <section className="ds-card p-3.5 sm:p-5 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <CricketCrest className="h-9 w-9 sm:h-11 sm:w-11 shrink-0" />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
                 style={{
                   backgroundColor: 'var(--accent-soft)',
                   color: 'var(--accent)',
                 }}
               >
                 <Trophy className="h-3 w-3" />
-                <span>Official Standings</span>
+                <span>Standings</span>
               </span>
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
                 style={{
                   backgroundColor: 'var(--primary-soft)',
                   color: 'var(--primary)',
@@ -39,10 +39,10 @@ export function PointsPage() {
                 <span>Top 4 Qualify</span>
               </span>
             </div>
-            <h1 className="mt-1 ds-page-title text-[var(--text)]">Points Table</h1>
+            <h1 className="mt-1 ds-page-title text-[var(--text)] truncate">Points Table</h1>
           </div>
         </div>
-        <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} />
+        <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} compact />
       </section>
 
       {loading ? (
