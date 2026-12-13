@@ -162,8 +162,10 @@ CREATE TABLE IF NOT EXISTS public.players (
       'Right-arm fast',
       'Right-arm medium',
       'Right-arm off-spin',
-      'Right-arm leg-spin',
+      'Left-arm orthodox',
       'Left-arm fast',
+      'Leg-spin',
+      'Right-arm leg-spin',
       'Left-arm medium',
       'Left-arm spin',
       'None'
@@ -200,6 +202,7 @@ CREATE TABLE IF NOT EXISTS public.tournament_settings (
   points_nr INTEGER NOT NULL DEFAULT 1 CHECK (points_nr >= 0),
   min_sr_balls INTEGER NOT NULL DEFAULT 10 CHECK (min_sr_balls >= 1),
   min_econ_overs INTEGER NOT NULL DEFAULT 2 CHECK (min_econ_overs >= 1),
+  target_squad_size INTEGER NOT NULL DEFAULT 15 CHECK (target_squad_size >= 1 AND target_squad_size <= 30),
   fixtures_locked BOOLEAN NOT NULL DEFAULT FALSE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

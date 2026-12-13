@@ -23,6 +23,8 @@ export function TeamDetailPage() {
           (a, b) =>
             Number(b.tags.includes('C')) - Number(a.tags.includes('C')) ||
             Number(b.tags.includes('VC')) - Number(a.tags.includes('VC')) ||
+            Number(b.tags.includes('WK')) - Number(a.tags.includes('WK')) ||
+            Number(b.tags.includes('Owner')) - Number(a.tags.includes('Owner')) ||
             a.name.localeCompare(b.name)
         ),
     [snapshot.players, teamId]
@@ -152,9 +154,14 @@ export function TeamDetailPage() {
         </div>
 
         {squad.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-400">
-            Squad players will appear here once added by the team manager.
-          </p>
+          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 py-10 text-center px-4">
+            <p className="font-display text-xl font-bold uppercase text-slate-300">
+              Squad coming soon
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Players for {team.name} will appear here as soon as the team manager saves them.
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {squad.map((p) => (

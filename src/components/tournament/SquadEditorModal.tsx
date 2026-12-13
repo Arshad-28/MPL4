@@ -1,6 +1,7 @@
-import { AlertCircle, Camera, ImagePlus, Loader2, Lock, X } from 'lucide-react'
+import { AlertCircle, Camera, CheckCircle2, ImagePlus, Loader2, Lock, X } from 'lucide-react'
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 import { uploadSquadPlayerPhoto } from '../../lib/api'
+import { getPlayerCompleteness } from '../../lib/cricketEngine'
 import { compressPlayerPhoto, validatePhotoFile } from '../../lib/imageUtils'
 import {
   BATTING_STYLES,
@@ -72,7 +73,7 @@ export function SquadEditorModal({
     setError(null)
     setCompressing(true)
     try {
-      const res = await compressPlayerPhoto(file, 720, 220 * 1024)
+      const res = await compressPlayerPhoto(file, 640, 200 * 1024, true)
       setPendingBlob(res.blob)
       setPreviewUrl(res.previewUrl)
     } catch (cErr) {
@@ -158,7 +159,9 @@ export function SquadEditorModal({
             </div>
 
             <div className="flex-1 space-y-2">
-              <p className="text-xs font-bold text-slate-300">Player Photo (Auto-compressed)</p>
+              <p className="text-xs font-bold text-slate-300">
+                Player Photo (Auto square-cropped &amp; compressed)
+              </p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -310,6 +313,33 @@ export function SquadEditorModal({
               })}
             </div>
           </div>
+
+          {/* Profile Complete Check */}
+          {(() => {
+            const check = getPlayerCompleteness({
+              name,
+              photo_url: previewUrl || photoUrl,
+              role,
+              batting_style: battingStyle,
+              bowling_style: bowlingStyle,
+            })
+            return (
+              <div
+                className={`rounded-xl border px-3 py-2 text-xs flex items-center gap-2 ${
+                  check.complete
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                    : 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>
+                  {check.complete
+                    ? 'Profile complete! Ready for match & public team cards.'
+                    : `Profile incomplete — Missing: ${check.missing.join(', ')}`}
+                </span>
+              </div>
+            )
+          })()}
 
           {error && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-200">

@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  CheckCircle2,
   Edit3,
   Loader2,
   Lock,
@@ -18,6 +19,7 @@ import {
   teamManagerDeletePlayer,
   teamManagerUpsertPlayer,
 } from '../lib/api'
+import { getPlayerCompleteness } from '../lib/cricketEngine'
 import type { TournamentPlayer, TournamentTeam } from '../types/tournament'
 
 export function TeamManagerPage() {
@@ -166,10 +168,30 @@ export function TeamManagerPage() {
 
       {/* Squad List */}
       <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-6 space-y-4">
-        <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
-          <Users className="h-5 w-5 text-amber-400" />
-          <span>Squad Roster ({players.length})</span>
-        </h2>
+        {(() => {
+          const completeCount = players.filter((p) => getPlayerCompleteness(p).complete).length
+          const target = 15
+          const pct = Math.min(100, Math.round((completeCount / target) * 100))
+          return (
+            <div className="space-y-2 border-b border-slate-800 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
+                  <Users className="h-5 w-5 text-amber-400" />
+                  <span>Squad Roster ({players.length})</span>
+                </h2>
+                <span className="text-xs font-bold text-amber-300">
+                  {completeCount} of {target} profiles complete
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          )
+        })()}
 
         {players.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 py-12 text-center px-4">
@@ -180,31 +202,43 @@ export function TeamManagerPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {players.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#080E1B] p-3.5"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <PlayerAvatar
-                    name={p.name}
-                    photoUrl={p.photo_url}
-                    className="h-14 w-14 rounded-xl text-lg"
-                  />
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="font-bold text-white truncate">{p.name}</p>
-                      <PlayerTagBadges tags={p.tags} compact />
+            {players.map((p) => {
+              const check = getPlayerCompleteness(p)
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#080E1B] p-3.5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <PlayerAvatar
+                      name={p.name}
+                      photoUrl={p.photo_url}
+                      className="h-14 w-14 rounded-xl text-lg"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-bold text-white truncate">{p.name}</p>
+                        <PlayerTagBadges tags={p.tags} compact />
+                      </div>
+                      <p className="text-xs font-semibold text-amber-300">{p.role}</p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {p.batting_style} • {p.bowling_style}
+                      </p>
+                      {p.mobile && (
+                        <p className="text-[11px] text-slate-500">Private Ph: {p.mobile}</p>
+                      )}
+                      {check.complete ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Profile Complete
+                        </span>
+                      ) : (
+                        <span className="inline-block text-[10px] font-bold text-amber-300">
+                          Missing: {check.missing.join(', ')}
+                        </span>
+                      )}
                     </div>
-                    <p className="text-xs font-semibold text-amber-300">{p.role}</p>
-                    <p className="text-[11px] text-slate-400 truncate">
-                      {p.batting_style} • {p.bowling_style}
-                    </p>
-                    {p.mobile && (
-                      <p className="text-[11px] text-slate-500">Private Ph: {p.mobile}</p>
-                    )}
                   </div>
-                </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
@@ -230,7 +264,8 @@ export function TeamManagerPage() {
                   </button>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>

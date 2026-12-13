@@ -23,6 +23,7 @@ const EMPTY_SNAPSHOT: TournamentSnapshot = {
     points_nr: 1,
     min_sr_balls: 10,
     min_econ_overs: 2,
+    target_squad_size: 15,
     fixtures_locked: false,
     updated_at: '',
   },

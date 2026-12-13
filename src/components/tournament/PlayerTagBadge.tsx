@@ -1,4 +1,4 @@
-import { Crown, Shield, Star, UserCheck } from 'lucide-react'
+import { Crown, Hand, Shield, Star } from 'lucide-react'
 import type { PlayerTag } from '../../types/tournament'
 
 const TAG_CONFIG: Record<
@@ -8,26 +8,26 @@ const TAG_CONFIG: Record<
   C: {
     label: 'Captain',
     shortLabel: 'C',
-    className: 'border-amber-400/60 bg-amber-400/20 text-amber-300',
-    icon: Crown,
+    className: 'border-amber-400/70 bg-amber-400/20 text-amber-300',
+    icon: Shield,
   },
   VC: {
     label: 'Vice-Captain',
     shortLabel: 'VC',
-    className: 'border-sky-400/55 bg-sky-500/20 text-sky-300',
+    className: 'border-sky-400/60 bg-sky-500/20 text-sky-300',
     icon: Star,
   },
   Owner: {
     label: 'Owner',
     shortLabel: 'OWNER',
-    className: 'border-purple-400/55 bg-purple-500/20 text-purple-200',
-    icon: UserCheck,
+    className: 'border-purple-400/60 bg-purple-500/20 text-purple-200',
+    icon: Crown,
   },
   WK: {
     label: 'Wicket-Keeper',
     shortLabel: 'WK',
-    className: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-300',
-    icon: Shield,
+    className: 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300',
+    icon: Hand,
   },
 }
 

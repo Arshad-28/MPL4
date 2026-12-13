@@ -14,8 +14,10 @@ export const BOWLING_STYLES = [
   'Right-arm fast',
   'Right-arm medium',
   'Right-arm off-spin',
-  'Right-arm leg-spin',
+  'Left-arm orthodox',
   'Left-arm fast',
+  'Leg-spin',
+  'Right-arm leg-spin',
   'Left-arm medium',
   'Left-arm spin',
   'None',
@@ -105,6 +107,7 @@ export interface TournamentSettings {
   points_nr: number
   min_sr_balls: number
   min_econ_overs: number
+  target_squad_size?: number
   fixtures_locked: boolean
   updated_at: string
 }

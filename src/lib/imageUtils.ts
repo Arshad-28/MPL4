@@ -15,19 +15,39 @@ export function validatePhotoFile(file: File): string | null {
 }
 
 /**
- * Compresses and resizes a player photograph in the browser without
- * significantly degrading visual quality. Outputs a clean JPEG Blob suitable
- * for fast mobile upload and crisp PDF rendering.
+ * Compresses and optionally center-crops a player photograph to a crisp square
+ * JPEG Blob in the browser for fast mobile uploads.
  */
 export async function compressPlayerPhoto(
   file: File,
-  maxDimension = 900,
-  targetMaxBytes = 320 * 1024
+  maxDimension = 640,
+  targetMaxBytes = 200 * 1024,
+  squareCrop = true
 ): Promise<{ blob: Blob; previewUrl: string; width: number; height: number }> {
   const image = await loadImageFromFile(file)
-  const scale = Math.min(1, maxDimension / Math.max(image.width, image.height))
-  const width = Math.max(1, Math.round(image.width * scale))
-  const height = Math.max(1, Math.round(image.height * scale))
+
+  let srcX = 0
+  let srcY = 0
+  let srcW = image.width
+  let srcH = image.height
+  let width: number
+  let height: number
+
+  if (squareCrop) {
+    const side = Math.min(image.width, image.height)
+    srcX = Math.round((image.width - side) / 2)
+    // Bias slightly upward on portraits so faces stay centered
+    srcY = Math.round((image.height - side) * 0.25)
+    srcW = side
+    srcH = side
+    const outSide = Math.min(maxDimension, side)
+    width = Math.max(1, outSide)
+    height = Math.max(1, outSide)
+  } else {
+    const scale = Math.min(1, maxDimension / Math.max(image.width, image.height))
+    width = Math.max(1, Math.round(image.width * scale))
+    height = Math.max(1, Math.round(image.height * scale))
+  }
 
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -42,7 +62,7 @@ export async function compressPlayerPhoto(
   ctx.fillRect(0, 0, width, height)
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(image, 0, 0, width, height)
+  ctx.drawImage(image, srcX, srcY, srcW, srcH, 0, 0, width, height)
 
   let quality = 0.88
   let blob = await canvasToJpegBlob(canvas, quality)

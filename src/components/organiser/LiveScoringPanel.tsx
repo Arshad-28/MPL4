@@ -33,6 +33,7 @@ import {
   formatRunRate,
   getDefaultMaxOversPerBowler,
 } from '../../lib/cricketEngine'
+import { BallChip } from '../tournament/LiveEventOverlay'
 import {
   type ExtrasType,
   type MatchResultType,
@@ -45,6 +46,7 @@ import {
 
 interface LiveScoringPanelProps {
   snapshot: TournamentSnapshot
+  initialFixtureId?: string | null
   onRefresh: () => Promise<void>
 }
 
@@ -78,18 +80,35 @@ function saveQueue(q: QueuedBallOp[]) {
   }
 }
 
-export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps) {
+export function LiveScoringPanel({
+  snapshot,
+  initialFixtureId,
+  onRefresh,
+}: LiveScoringPanelProps) {
   const [scorerSessionId] = useState(() =>
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
       : `sess-${Date.now()}`
   )
 
+  const [lastPropFixtureId, setLastPropFixtureId] = useState<string | null | undefined>(
+    initialFixtureId
+  )
   const [selectedFixtureId, setSelectedFixtureId] = useState<string>(() => {
+    if (initialFixtureId && snapshot.fixtures.some((f) => f.id === initialFixtureId)) {
+      return initialFixtureId
+    }
     const live = snapshot.fixtures.find((f) => f.status === 'live')
     const next = snapshot.fixtures.find((f) => f.status === 'scheduled')
     return live?.id ?? next?.id ?? snapshot.fixtures[0]?.id ?? ''
   })
+
+  if (initialFixtureId !== lastPropFixtureId) {
+    setLastPropFixtureId(initialFixtureId)
+    if (initialFixtureId && snapshot.fixtures.some((f) => f.id === initialFixtureId)) {
+      setSelectedFixtureId(initialFixtureId)
+    }
+  }
 
   const fixture = useMemo(
     () =>
@@ -154,6 +173,9 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
   const [queue, setQueue] = useState<QueuedBallOp[]>(loadQueue)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<
+    'swap' | 'undo' | 'start_next_innings' | 'finalize_match' | 'no_result' | null
+  >(null)
 
   // Match Setup State
   const [setupOvers, setSetupOvers] = useState(String(snapshot.settings.overs_per_innings || 8))
@@ -645,7 +667,7 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
               className="inline-flex items-center gap-1 rounded-full border border-rose-400/50 bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200"
             >
               <CloudOff className="h-3.5 w-3.5" />
-              <span>Queued ({queue.length}) — Tap to Retry</span>
+              <span>Not saved yet, retrying ({queue.length})</span>
             </button>
           )}
         </div>
@@ -1011,9 +1033,15 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
                 </div>
                 <button
                   type="button"
-                  onClick={handleSwapStrike}
+                  onClick={() =>
+                    setConfirmAction((prev) => (prev === 'swap' ? null : 'swap'))
+                  }
                   title="Swap Strike"
-                  className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-amber-300"
+                  className={`inline-flex h-[40px] px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-[11px] font-extrabold ${
+                    confirmAction === 'swap'
+                      ? 'border-amber-400 bg-amber-400 text-slate-950'
+                      : 'border-slate-700 bg-slate-900 text-amber-300'
+                  }`}
                 >
                   <ArrowLeftRight className="h-4 w-4" />
                 </button>
@@ -1034,24 +1062,55 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
                     </span>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {activeBalls.slice(-8).map((b) => (
-                    <span
-                      key={b.id}
-                      className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded px-1 text-[10px] font-extrabold ${
-                        b.is_wicket
-                          ? 'bg-rose-500 text-white'
-                          : b.runs_bat >= 4
-                            ? 'bg-emerald-500 text-slate-950'
-                            : 'bg-slate-800 text-slate-200'
-                      }`}
-                    >
-                      {formatBallShortLabel(b)}
-                    </span>
-                  ))}
-                </div>
+                {(() => {
+                  const targetOver = inningsSummary.needsNewBowler
+                    ? (activeBalls[activeBalls.length - 1]?.over_no ?? 1)
+                    : Math.floor(inningsSummary.legalBalls / 6) + 1
+                  const overChips = activeBalls
+                    .filter((b) => b.over_no === targetOver)
+                    .slice(-6)
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 mr-0.5">
+                        Over {targetOver}:
+                      </span>
+                      {overChips.length > 0 ? (
+                        overChips.map((b) => <BallChip key={b.id} ball={b} size="xs" />)
+                      ) : (
+                        <span className="text-[11px] text-slate-500">New over — ready</span>
+                      )}
+                    </div>
+                  )
+                })()}
               </div>
             </div>
+
+            {confirmAction === 'swap' && (
+              <div className="rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-amber-200">
+                  Swap striker and non-striker at the crease?
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setConfirmAction(null)
+                      await handleSwapStrike()
+                    }}
+                    className="min-h-[34px] rounded-lg bg-amber-400 px-3 font-extrabold text-slate-950"
+                  >
+                    Yes, Swap
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction(null)}
+                    className="min-h-[34px] rounded-lg border border-slate-700 px-3 font-bold text-slate-300"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Match Completed Banner */}
@@ -1117,36 +1176,74 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
                       ))}
                     </select>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!inn2Striker || !inn2NonStriker || inn2Striker === inn2NonStriker || !inn2Bowler) {
-                        setError('Pick Striker, Non-Striker, and Bowler for next innings.')
-                        return
-                      }
-                      await adminStartNextInnings({
-                        matchId: match.id,
-                        previousInningsId: activeInnings.id,
-                        inningsNo: activeInnings.innings_no + 1,
-                        battingTeamId: activeInnings.bowling_team_id,
-                        bowlingTeamId: activeInnings.batting_team_id,
-                        targetRuns: inningsSummary.totalRuns + 1,
-                        maxOvers: activeInnings.is_super_over ? 1 : match.overs_per_innings,
-                        isSuperOver: activeInnings.is_super_over,
-                        strikerId: inn2Striker,
-                        nonStrikerId: inn2NonStriker,
-                        bowlerId: inn2Bowler,
-                        isDemo: match.is_demo,
-                      })
-                      setInn2Striker('')
-                      setInn2NonStriker('')
-                      setInn2Bowler('')
-                      await onRefresh()
-                    }}
-                    className="min-h-[48px] rounded-xl bg-emerald-400 px-6 text-xs font-extrabold uppercase text-slate-950"
-                  >
-                    Start Innings {activeInnings.innings_no + 1}
-                  </button>
+                  {confirmAction === 'start_next_innings' ? (
+                    <div className="rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-emerald-200">
+                        Confirm ending Innings {activeInnings.innings_no} and starting Innings{' '}
+                        {activeInnings.innings_no + 1}?
+                      </span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (
+                              !inn2Striker ||
+                              !inn2NonStriker ||
+                              inn2Striker === inn2NonStriker ||
+                              !inn2Bowler
+                            ) {
+                              setConfirmAction(null)
+                              setError('Pick Striker, Non-Striker, and Bowler for next innings.')
+                              return
+                            }
+                            setConfirmAction(null)
+                            await adminStartNextInnings({
+                              matchId: match.id,
+                              previousInningsId: activeInnings.id,
+                              inningsNo: activeInnings.innings_no + 1,
+                              battingTeamId: activeInnings.bowling_team_id,
+                              bowlingTeamId: activeInnings.batting_team_id,
+                              targetRuns: inningsSummary.totalRuns + 1,
+                              maxOvers: activeInnings.is_super_over ? 1 : match.overs_per_innings,
+                              isSuperOver: activeInnings.is_super_over,
+                              strikerId: inn2Striker,
+                              nonStrikerId: inn2NonStriker,
+                              bowlerId: inn2Bowler,
+                              isDemo: match.is_demo,
+                            })
+                            setInn2Striker('')
+                            setInn2NonStriker('')
+                            setInn2Bowler('')
+                            await onRefresh()
+                          }}
+                          className="min-h-[40px] rounded-xl bg-emerald-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+                        >
+                          Yes, Start Innings {activeInnings.innings_no + 1}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmAction(null)}
+                          className="min-h-[40px] rounded-xl border border-slate-700 px-3 text-xs font-bold text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!inn2Striker || !inn2NonStriker || inn2Striker === inn2NonStriker || !inn2Bowler) {
+                          setError('Pick Striker, Non-Striker, and Bowler for next innings.')
+                          return
+                        }
+                        setConfirmAction('start_next_innings')
+                      }}
+                      className="min-h-[48px] rounded-xl bg-emerald-400 px-6 text-xs font-extrabold uppercase text-slate-950"
+                    >
+                      Start Innings {activeInnings.innings_no + 1}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1168,26 +1265,51 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
                     </select>
                   </div>
                   <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!proposedResult) return
-                        await adminCompleteMatch({
-                          matchId: match.id,
-                          fixtureId: fixture.id,
-                          activeInningsId: activeInnings.id,
-                          resultType: proposedResult.type,
-                          winnerTeamId: proposedResult.winnerId,
-                          resultSummary: proposedResult.summary,
-                          playerOfMatchId: potmId || null,
-                        })
-                        await adminLogAudit('MATCH_COMPLETE', 'match', match.id, proposedResult, match.is_demo)
-                        await onRefresh()
-                      }}
-                      className="min-h-[46px] rounded-xl bg-emerald-400 px-5 text-xs font-extrabold uppercase text-slate-950"
-                    >
-                      Confirm &amp; Finalize Result
-                    </button>
+                    {confirmAction === 'finalize_match' ? (
+                      <div className="w-full rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-emerald-200">
+                          Finalize result &ldquo;{proposedResult?.summary}&rdquo;?
+                        </span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!proposedResult) return
+                              setConfirmAction(null)
+                              await adminCompleteMatch({
+                                matchId: match.id,
+                                fixtureId: fixture.id,
+                                activeInningsId: activeInnings.id,
+                                resultType: proposedResult.type,
+                                winnerTeamId: proposedResult.winnerId,
+                                resultSummary: proposedResult.summary,
+                                playerOfMatchId: potmId || null,
+                              })
+                              await adminLogAudit('MATCH_COMPLETE', 'match', match.id, proposedResult, match.is_demo)
+                              await onRefresh()
+                            }}
+                            className="min-h-[40px] rounded-xl bg-emerald-400 px-4 text-xs font-extrabold uppercase text-slate-950"
+                          >
+                            Yes, Finalize
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmAction(null)}
+                            className="min-h-[40px] rounded-xl border border-slate-700 px-3 text-xs font-bold text-slate-300"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction('finalize_match')}
+                        className="min-h-[46px] rounded-xl bg-emerald-400 px-5 text-xs font-extrabold uppercase text-slate-950"
+                      >
+                        Confirm &amp; Finalize Result
+                      </button>
+                    )}
 
                     {proposedResult?.type === 'tie' && activeInnings.innings_no === 2 && (
                       <button
@@ -1532,35 +1654,97 @@ export function LiveScoringPanel({ snapshot, onRefresh }: LiveScoringPanelProps)
               )}
 
               {/* Undo & Manual No Result */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  disabled={busy || activeBalls.length === 0}
-                  onClick={handleUndoLastBall}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/10 px-4 text-xs font-extrabold uppercase text-amber-300 disabled:opacity-40"
-                >
-                  <Undo2 className="h-4 w-4" />
-                  <span>Undo Last Ball</span>
-                </button>
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={busy || activeBalls.length === 0}
+                    onClick={() =>
+                      setConfirmAction((prev) => (prev === 'undo' ? null : 'undo'))
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/10 px-4 text-xs font-extrabold uppercase text-amber-300 disabled:opacity-40"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                    <span>Undo Last Ball</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await adminCompleteMatch({
-                      matchId: match.id,
-                      fixtureId: fixture.id,
-                      activeInningsId: activeInnings.id,
-                      resultType: 'no_result',
-                      winnerTeamId: null,
-                      resultSummary: 'No Result (Abandoned)',
-                      playerOfMatchId: null,
-                    })
-                    await onRefresh()
-                  }}
-                  className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-[11px] font-bold text-slate-400 hover:text-rose-300"
-                >
-                  End as No Result
-                </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfirmAction((prev) => (prev === 'no_result' ? null : 'no_result'))
+                    }
+                    className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-[11px] font-bold text-slate-400 hover:text-rose-300"
+                  >
+                    End as No Result
+                  </button>
+                </div>
+
+                {confirmAction === 'undo' && activeBalls.length > 0 && (
+                  <div className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-amber-200">
+                      Undo last delivery ({activeBalls[activeBalls.length - 1].over_no}.
+                      {activeBalls[activeBalls.length - 1].ball_in_over} [
+                      {formatBallShortLabel(activeBalls[activeBalls.length - 1])}])?
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          setConfirmAction(null)
+                          await handleUndoLastBall()
+                        }}
+                        className="min-h-[36px] rounded-lg bg-amber-400 px-3 font-extrabold text-slate-950"
+                      >
+                        Yes, Undo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="min-h-[36px] rounded-lg border border-slate-700 px-3 font-bold text-slate-300"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {confirmAction === 'no_result' && (
+                  <div className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-rose-200">
+                      End this match as No Result (Abandoned)? Both teams get 1 point.
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          setConfirmAction(null)
+                          await adminCompleteMatch({
+                            matchId: match.id,
+                            fixtureId: fixture.id,
+                            activeInningsId: activeInnings.id,
+                            resultType: 'no_result',
+                            winnerTeamId: null,
+                            resultSummary: 'No Result (Abandoned)',
+                            playerOfMatchId: null,
+                          })
+                          await onRefresh()
+                        }}
+                        className="min-h-[36px] rounded-lg bg-rose-600 px-3 font-extrabold text-white"
+                      >
+                        Confirm No Result
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="min-h-[36px] rounded-lg border border-slate-700 px-3 font-bold text-slate-300"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           )}

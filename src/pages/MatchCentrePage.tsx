@@ -9,6 +9,11 @@ import {
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LiveBadge } from '../components/tournament/LiveBadge'
+import {
+  BallChip,
+  LiveEventOverlay,
+  SoundToggle,
+} from '../components/tournament/LiveEventOverlay'
 import { PlayerTagBadges } from '../components/tournament/PlayerTagBadge'
 import { useTournamentData } from '../hooks/useTournamentData'
 import { computeInningsSummary } from '../lib/cricketEngine'
@@ -20,6 +25,7 @@ export function MatchCentrePage() {
   const { snapshot, loading, liveState, refresh } = useTournamentData()
   const [tab, setTab] = useState<MatchTab>('scorecard')
   const [copied, setCopied] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(false)
 
   const fixture = useMemo(
     () => snapshot.fixtures.find((f) => f.id === fixtureId) ?? null,
@@ -87,9 +93,26 @@ export function MatchCentrePage() {
 
   const teamA = teamMap.get(fixture.team_a_id)
   const teamB = teamMap.get(fixture.team_b_id)
+  const activeLiveInn = match
+    ? matchInnings.find((i) => i.innings_no === match.current_innings_no) ??
+      matchInnings[matchInnings.length - 1] ??
+      null
+    : null
+  const activeLiveBalls = activeLiveInn
+    ? snapshot.balls.filter((b) => b.innings_id === activeLiveInn.id)
+    : []
 
   return (
     <div className="mx-auto max-w-5xl px-3.5 py-5 sm:px-6 space-y-5">
+      <LiveEventOverlay
+        match={match}
+        innings={activeLiveInn}
+        balls={activeLiveBalls}
+        players={snapshot.players}
+        teams={snapshot.teams}
+        soundEnabled={soundEnabled}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/matches"
@@ -100,6 +123,7 @@ export function MatchCentrePage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
           <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} compact />
           <Link
             to={`/matches/${fixture.id}/projector`}
@@ -357,22 +381,20 @@ export function MatchCentrePage() {
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                          {ov.balls.map((b) => (
-                            <span
-                              key={b.id}
-                              className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs font-extrabold ${
-                                b.isWicket
-                                  ? 'bg-rose-500 text-white'
-                                  : b.isBoundary
-                                    ? 'bg-emerald-500 text-slate-950'
-                                    : b.isExtra
-                                      ? 'bg-amber-400/25 text-amber-300 border border-amber-400/40'
-                                      : 'bg-slate-800 text-slate-200'
-                              }`}
-                            >
-                              {b.label}
-                            </span>
-                          ))}
+                          {ov.balls.map((b) => {
+                            const fullBall = innBalls.find((fb) => fb.id === b.id)
+                            if (fullBall) {
+                              return <BallChip key={b.id} ball={fullBall} size="sm" />
+                            }
+                            return (
+                              <span
+                                key={b.id}
+                                className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-slate-800 px-1.5 text-xs font-extrabold text-slate-200"
+                              >
+                                {b.label}
+                              </span>
+                            )
+                          })}
                         </div>
                       </div>
                     ))}

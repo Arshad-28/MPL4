@@ -4,13 +4,14 @@ import {
   Copy,
   Edit3,
   KeyRound,
+  MessageCircle,
   Plus,
   RefreshCw,
   Shield,
   Trash2,
   Users,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, useEffect } from 'react'
 import {
   adminDeletePlayer,
   adminFetchPlayersWithContacts,
@@ -20,6 +21,7 @@ import {
   adminUpdateTeam,
   adminUpsertPlayer,
 } from '../../lib/api'
+import { getPlayerCompleteness } from '../../lib/cricketEngine'
 import type { TeamAccessLink, TournamentPlayer, TournamentTeam } from '../../types/tournament'
 import { PlayerAvatar } from '../admin/PlayerAvatar'
 import { PlayerTagBadges } from '../tournament/PlayerTagBadge'
@@ -27,15 +29,22 @@ import { SquadEditorModal } from '../tournament/SquadEditorModal'
 
 interface OrganiserTeamsPanelProps {
   teams: TournamentTeam[]
+  targetSquadSize?: number
   onRefresh: () => Promise<void>
 }
 
-export function OrganiserTeamsPanel({ teams, onRefresh }: OrganiserTeamsPanelProps) {
+export function OrganiserTeamsPanel({
+  teams,
+  targetSquadSize = 15,
+  onRefresh,
+}: OrganiserTeamsPanelProps) {
   const realTeams = useMemo(() => teams.filter((t) => !t.is_demo), [teams])
   const [selectedTeamId, setSelectedTeamId] = useState<string>(realTeams[0]?.id ?? '')
   const [links, setLinks] = useState<TeamAccessLink[]>([])
   const [playersWithMobile, setPlayersWithMobile] = useState<TournamentPlayer[]>([])
   const [copiedTeamId, setCopiedTeamId] = useState<string | null>(null)
+  const [confirmRegenId, setConfirmRegenId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [editingPlayer, setEditingPlayer] = useState<TournamentPlayer | null | 'new'>(null)
   const [editingTeamInfo, setEditingTeamInfo] = useState(false)
   const [teamDraft, setTeamDraft] = useState({
@@ -104,90 +113,154 @@ export function OrganiserTeamsPanel({ teams, onRefresh }: OrganiserTeamsPanelPro
         </div>
       )}
 
-      {/* All Private Team Manager Links Table */}
+      {/* Teams & Squad Links (with Progress Bar + WhatsApp Share + Incomplete Highlight) */}
       <section className="rounded-3xl border border-amber-400/35 bg-[#0B1324] p-4 sm:p-6 space-y-4">
         <div>
           <h2 className="font-display text-2xl font-extrabold uppercase text-white flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-amber-400" />
-            <span>Private Team Manager Links</span>
+            <span>Teams &amp; Squad Links</span>
           </h2>
           <p className="text-xs text-slate-400">
-            Share each team&apos;s private link with its manager so they can edit only their own
-            squad. Regenerate or disable anytime.
+            Teams highlighted in orange still need players completed ({targetSquadSize} players
+            target). Share each private link via WhatsApp so managers can add photos &amp; details.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {links.map((lk) => (
-            <div
-              key={lk.team_id}
-              className="rounded-2xl border border-slate-800 bg-[#080E1B] p-3.5 space-y-2.5"
-              style={{ borderLeftWidth: '4px', borderLeftColor: lk.color }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-display text-lg font-extrabold uppercase text-white">
-                    {lk.name} ({lk.short_code})
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-400 truncate max-w-[230px]">
-                    /team-manage/{lk.token}
-                  </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {links.map((lk) => {
+            const roster = playersWithMobile.filter((p) => p.team_id === lk.team_id && !p.is_demo)
+            const completeCount = roster.filter((p) => getPlayerCompleteness(p).complete).length
+            const pct = Math.min(100, Math.round((completeCount / targetSquadSize) * 100))
+            const isIncomplete = completeCount < targetSquadSize
+            const url = getFullManagerUrl(lk.token)
+            const waText = encodeURIComponent(
+              `MPL Season 4 Kodlipete – Fill ${lk.name} player details & photos here: ${url}`
+            )
+
+            return (
+              <div
+                key={lk.team_id}
+                className={`rounded-2xl border p-4 space-y-3 transition ${
+                  isIncomplete
+                    ? 'border-orange-500/60 bg-orange-950/15'
+                    : 'border-emerald-500/40 bg-[#080E1B]'
+                }`}
+                style={{ borderLeftWidth: '5px', borderLeftColor: lk.color }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display text-lg font-extrabold uppercase text-white truncate">
+                        {lk.name} ({lk.short_code})
+                      </p>
+                      {isIncomplete && (
+                        <span className="rounded-full bg-orange-500/20 border border-orange-400/50 px-2 py-0.5 text-[10px] font-extrabold uppercase text-orange-300">
+                          Incomplete
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-slate-400 truncate mt-0.5">
+                      /team-manage/{lk.token}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await adminToggleTeamToken(lk.team_id, !lk.enabled)
+                      await loadAdminExtras()
+                    }}
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase shrink-0 ${
+                      lk.enabled
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                        : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                    }`}
+                  >
+                    {lk.enabled ? 'Link Active' : 'Disabled'}
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await adminToggleTeamToken(lk.team_id, !lk.enabled)
-                    await loadAdminExtras()
-                  }}
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase ${
-                    lk.enabled
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                      : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
-                  }`}
-                >
-                  {lk.enabled ? 'Active' : 'Disabled'}
-                </button>
-              </div>
+                {/* Progress Bar */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className={isIncomplete ? 'text-orange-300' : 'text-emerald-300'}>
+                      {completeCount} of {targetSquadSize} players complete
+                    </span>
+                    <span className="text-slate-400">{roster.length} added</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        isIncomplete ? 'bg-orange-400' : 'bg-emerald-400'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleCopyLink(lk.team_id, lk.token)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-extrabold uppercase text-slate-950"
-                >
-                  {copiedTeamId === lk.team_id ? (
-                    <Check className="h-3.5 w-3.5" />
+                {/* Actions */}
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyLink(lk.team_id, lk.token)}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-extrabold uppercase text-slate-950"
+                  >
+                    {copiedTeamId === lk.team_id ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copiedTeamId === lk.team_id ? 'Copied' : 'Copy Link'}</span>
+                  </button>
+
+                  <a
+                    href={`https://wa.me/?text=${waText}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-xs font-extrabold uppercase text-slate-950"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>WhatsApp</span>
+                  </a>
+
+                  {confirmRegenId === lk.team_id ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await adminRegenerateTeamToken(lk.team_id)
+                        setConfirmRegenId(null)
+                        await loadAdminExtras()
+                      }}
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-rose-600 px-3 text-xs font-extrabold uppercase text-white"
+                    >
+                      <span>Confirm Reset Link</span>
+                    </button>
                   ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRegenId(lk.team_id)}
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-200 hover:border-amber-400/50"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>Regenerate</span>
+                    </button>
                   )}
-                  <span>{copiedTeamId === lk.team_id ? 'Copied' : 'Copy Link'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await adminRegenerateTeamToken(lk.team_id)
-                    await loadAdminExtras()
-                  }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-200 hover:border-amber-400/50"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>Regenerate</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTeamId(lk.team_id)}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-amber-300"
-                >
-                  <span>Edit Squad</span>
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeamId(lk.team_id)}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-amber-300"
+                  >
+                    <span>Edit Squad</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </section>
 
-      {/* Team Selector & Squad Editor */}
+      {/* Organiser Team & Squad Editor */}
       {activeTeam && (
         <section className="rounded-3xl border border-slate-800 bg-[#0B1324] p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
@@ -340,17 +413,28 @@ export function OrganiserTeamsPanel({ teams, onRefresh }: OrganiserTeamsPanelPro
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await adminDeletePlayer(p.id)
-                          await Promise.all([onRefresh(), loadAdminExtras()])
-                        }}
-                        className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-rose-400"
-                        aria-label="Delete player"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {confirmDeleteId === p.id ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminDeletePlayer(p.id)
+                            setConfirmDeleteId(null)
+                            await Promise.all([onRefresh(), loadAdminExtras()])
+                          }}
+                          className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white"
+                        >
+                          Confirm
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(p.id)}
+                          className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-rose-400"
+                          aria-label="Delete player"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

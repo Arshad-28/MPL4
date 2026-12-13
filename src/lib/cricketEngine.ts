@@ -24,6 +24,21 @@ export function getDefaultMaxOversPerBowler(oversPerInnings: number): number {
   return Math.max(1, Math.ceil(oversPerInnings / 5))
 }
 
+export function getPlayerCompleteness(
+  player: Pick<TournamentPlayer, 'name' | 'photo_url' | 'role' | 'batting_style' | 'bowling_style'>
+): { complete: boolean; missing: string[] } {
+  const missing: string[] = []
+  if (!player.name || player.name.trim().length < 2) missing.push('Name')
+  if (!player.photo_url || !player.photo_url.trim()) missing.push('Photo')
+  if (!player.role) missing.push('Role')
+  if (!player.batting_style) missing.push('Batting style')
+  if (!player.bowling_style) missing.push('Bowling style')
+  return {
+    complete: missing.length === 0,
+    missing,
+  }
+}
+
 export interface BattingLine {
   playerId: string
   name: string

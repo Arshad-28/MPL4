@@ -1,17 +1,22 @@
 import { ArrowLeft, Gavel, Radio } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LiveBadge } from '../components/tournament/LiveBadge'
+import {
+  BallChip,
+  LiveEventOverlay,
+  SoundToggle,
+} from '../components/tournament/LiveEventOverlay'
 import { useTournamentData } from '../hooks/useTournamentData'
 import {
   computeInningsSummary,
-  formatBallShortLabel,
   formatRunRate,
 } from '../lib/cricketEngine'
 
 export function MatchProjectorPage() {
   const { fixtureId } = useParams<{ fixtureId: string }>()
   const { snapshot, loading, liveState } = useTournamentData()
+  const [soundEnabled, setSoundEnabled] = useState(false)
 
   const teamMap = useMemo(
     () => new Map(snapshot.teams.map((t) => [t.id, t])),
@@ -61,6 +66,15 @@ export function MatchProjectorPage() {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#060911] text-white px-4 py-5 sm:px-10 sm:py-8 flex flex-col justify-between gap-6">
+      <LiveEventOverlay
+        match={match}
+        innings={activeInnings}
+        balls={innBalls}
+        players={snapshot.players}
+        teams={snapshot.teams}
+        soundEnabled={soundEnabled}
+      />
+
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-4">
         <div>
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold uppercase tracking-wider text-white">
@@ -74,6 +88,7 @@ export function MatchProjectorPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
           <LiveBadge liveState={liveState} compact />
           <Link
             to={fixture ? `/matches/${fixture.id}` : '/'}
@@ -189,20 +204,7 @@ export function MatchProjectorPage() {
               </p>
               <div className="flex flex-wrap gap-2">
                 {innBalls.slice(-10).map((b) => (
-                  <span
-                    key={b.id}
-                    className={`inline-flex h-10 min-w-[40px] items-center justify-center rounded-xl px-2 font-display text-lg font-extrabold ${
-                      b.is_wicket
-                        ? 'bg-rose-500 text-white'
-                        : b.runs_bat === 6
-                          ? 'bg-amber-400 text-slate-950'
-                          : b.runs_bat === 4
-                            ? 'bg-emerald-500 text-slate-950'
-                            : 'bg-slate-800 text-slate-200'
-                    }`}
-                  >
-                    {formatBallShortLabel(b)}
-                  </span>
+                  <BallChip key={b.id} ball={b} size="lg" />
                 ))}
               </div>
             </div>

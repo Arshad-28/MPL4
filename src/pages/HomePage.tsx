@@ -8,14 +8,18 @@ import {
   MapPin,
   Trophy,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LiveBadge } from '../components/tournament/LiveBadge'
+import {
+  BallChip,
+  LiveEventOverlay,
+  SoundToggle,
+} from '../components/tournament/LiveEventOverlay'
 import { SupabaseSetupNotice } from '../components/SupabaseSetupNotice'
 import { useTournamentData } from '../hooks/useTournamentData'
 import {
   computeInningsSummary,
-  formatBallShortLabel,
   formatRunRate,
 } from '../lib/cricketEngine'
 import { isSupabaseConfigured } from '../lib/supabase'
@@ -23,6 +27,7 @@ import { isSupabaseConfigured } from '../lib/supabase'
 export function HomePage() {
   const { snapshot, pointsTable, leaderboards, loading, error, liveState, refresh } =
     useTournamentData()
+  const [soundEnabled, setSoundEnabled] = useState(false)
 
   const teamMap = useMemo(
     () => new Map(snapshot.teams.map((t) => [t.id, t])),
@@ -85,6 +90,7 @@ export function HomePage() {
       nonStriker,
       bowler,
       recentBalls: innBalls.slice(-8),
+      allBalls: innBalls,
     }
   }, [liveFixture, snapshot, teamMap])
 
@@ -98,11 +104,20 @@ export function HomePage() {
 
   return (
     <div className="mx-auto max-w-5xl px-3.5 py-5 sm:px-6 space-y-5">
+      <LiveEventOverlay
+        match={liveMatchCard?.match ?? null}
+        innings={liveMatchCard?.inn ?? null}
+        balls={liveMatchCard?.allBalls ?? []}
+        players={snapshot.players}
+        teams={snapshot.teams}
+        soundEnabled={soundEnabled}
+      />
+
       {!isSupabaseConfigured && <SupabaseSetupNotice compact />}
 
       {/* Tournament Title Strip */}
       <section className="rounded-3xl border border-amber-400/25 bg-gradient-to-br from-[#0F1B36] via-[#0B1324] to-[#080D1A] p-4 sm:p-6 shadow-xl">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">
               Official Live Tournament
@@ -111,7 +126,10 @@ export function HomePage() {
               {snapshot.settings.tournament_name || 'MPL SEASON 4 – KODLIPETE'}
             </h1>
           </div>
-          <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} />
+          <div className="flex items-center gap-2">
+            <SoundToggle enabled={soundEnabled} onToggle={() => setSoundEnabled((s) => !s)} />
+            <LiveBadge liveState={liveState} onRefresh={refresh} loading={loading} />
+          </div>
         </div>
       </section>
 
@@ -247,20 +265,7 @@ export function HomePage() {
                 {liveMatchCard.recentBalls.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {liveMatchCard.recentBalls.map((b) => (
-                      <span
-                        key={b.id}
-                        className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[10px] font-extrabold ${
-                          b.is_wicket
-                            ? 'bg-rose-500 text-white'
-                            : b.runs_bat === 6
-                              ? 'bg-amber-400 text-slate-950'
-                              : b.runs_bat === 4
-                                ? 'bg-emerald-500 text-slate-950'
-                                : 'bg-slate-800 text-slate-200'
-                        }`}
-                      >
-                        {formatBallShortLabel(b)}
-                      </span>
+                      <BallChip key={b.id} ball={b} size="xs" />
                     ))}
                   </div>
                 )}
